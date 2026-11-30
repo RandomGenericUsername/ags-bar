@@ -1,3 +1,19 @@
+## v0.6.40 — 2026-11-29
+
+- Distribution refresh (`ags-platform v1.4.1`, AD-37). `icons.json` is now the
+  `v1.4.1` artifact byte for byte (`sha256 4f58b985…`, 32,514 bytes), so the
+  installer's byte-equality check passes and the pre-converge fallback ships
+  the same corpus the runtime emits. `brightness` and the `media-*` transport
+  groups now declare both `wallpaper` and `dark-glass`, and the lockstep "still
+  one surface" note in `v0.6.39` is closed.
+- `tests/ts/icon-surface-migration.test.ts` resolves the BUG-001 call sites
+  against the committed manifest directly instead of projecting `serves`; a
+  regression to a single-surface artifact fails the suite.
+- Pin parity: `AGS_PLATFORM_VERSION := v1.4.1` (Makefile tuple comment + help),
+  CI checks out `v1.4.1` (was still `v1.2.0`), and the conformance/validation
+  suites assert `v1.4.1`. No bar runtime code, CSS, layout token, handler or
+  lane change.
+
 ## v0.6.39 — 2026-11-29
 
 - Brightness glyph on the dark-glass panel (BUG-001). The settings panel's
