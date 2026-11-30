@@ -45,7 +45,7 @@ const state = stripComments(read("components/wifi/wifi-panel-state.ts"))
 const settings = stripComments(read("components/wifi/WifiSpeedTestSettings.tsx"))
 const service = stripComments(read("services/wifi-service.ts"))
 const css = read("style.css")
-const networkWidget = stripComments(read("bar/widgets/network-descriptor.tsx"))
+const networkWidget = stripComments(read("bar/widgets/network.ts"))
 const kit = stripComments(read("kit/popup-host.tsx"))
 
 const checks = []
@@ -198,7 +198,7 @@ check("scanning is visibility-tied at the service's 6 s cadence", () => {
 })
 
 check("bar glyph is highlighted while the popover is open", () => {
-  assert.match(networkWidget, /wifiOpen: wifiPopupVisible\(\)/)
+  assert.match(networkWidget, /wifiPopupVisible\(\)/)
   assert.match(networkWidget, /wifi-open/)
   assert.match(css, /\.network-widget\.wifi-open/)
 })

@@ -166,8 +166,8 @@ assert.doesNotMatch(bluetooth, /spacing=\{4\}/);
 const makefile = read("Makefile");
 assert.match(
   makefile,
-  /^AGS_PLATFORM_VERSION := v1\.4\.1$/m,
-  "the platform pin must be the surface-aware icon release (v1.4.1) whose bundled icons.json serves both surfaces, which keeps the Generations v3 surface.window contract",
+  /^AGS_PLATFORM_VERSION := v1\.5\.0$/m,
+  "the platform pin must be the desktop-kit release (v1.5.0), whose bundled icons.json still serves both surfaces and keeps the Generations v3 surface.window contract",
 );
 assert.match(
   makefile,
@@ -177,14 +177,20 @@ assert.match(
 
 // ── 5. Bundled glass fallback survives ────────────────────────────────────
 
-const css = read("style.css");
+// REQ-030: the bar shell / panel surface declarations are the shared desktop
+// kit's; `app.tsx` applies that stylesheet before the app's own. Assert the
+// fallback across both sheets, exactly as the app applies them.
+const css = [
+  read("node_modules/ags-platform/kit/desktop/style.css"),
+  read("style.css"),
+].join("\n");
 assert.match(
   css,
   /\.settings-surface\s*\{[^}]*background-color:\s*alpha\(@surface,\s*0\.94\)/s,
-  "style.css must keep the glass surface fallback",
+  "the applied stylesheets must keep the glass surface fallback",
 );
 assert.match(
   css,
   /\.settings-surface\s*\{[^}]*border-radius:\s*12px/s,
-  "style.css must keep the glass radius fallback",
+  "the applied stylesheets must keep the glass radius fallback",
 );

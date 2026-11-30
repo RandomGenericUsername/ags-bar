@@ -7,7 +7,7 @@ import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
 import { resolveIcon } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import type { IconSource } from "ags-platform/ports/icon-source"
-import { applyIconSource } from "../../kit/widget"
+import { applyDesktopIcon } from "ags-platform/kit/desktop/render"
 import {
   POWER_MODES,
   UNLISTED_MODE,
@@ -197,7 +197,7 @@ function ModeCell(props: { mode: PowerMode }) {
               // A deferred manifest may leave `unknown` unresolved; the cell
               // still renders its label, and the meta line spells out
               // "unmapped tier" rather than implying a mapping.
-              applyIconSource(self, modeIconPath(mode))
+              applyDesktopIcon(self, modeIconPath(mode))
             })
           }}
         />
@@ -281,7 +281,7 @@ export function BatteryContent(_props: { visible: unknown }) {
           pixel_size={18}
           $={(self) => {
             createEffect(() => {
-              applyIconSource(
+              applyDesktopIcon(
                 self,
                 resolveIcon(batteryIcon, {
                   percentage: percentage(),

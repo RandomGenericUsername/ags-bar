@@ -58,6 +58,14 @@ export const SETTINGS_PANEL_ID = "settings-panel"
  */
 export interface LayoutState {
   readonly clock: string
+  /** The clock's date line (`%Y-%m-%d`), placed by the kit's `Clock`. */
+  readonly date: string
+  /**
+   * The workspace indicator's count/active pair. The rendered bar reads this
+   * live; the descriptor carries the same numbers so the workbench can draw the
+   * real indicator instead of a placeholder.
+   */
+  readonly workspaces: { readonly count: number; readonly active: number }
   readonly media: { readonly enabled: boolean; readonly playing: number }
   readonly tray: { readonly count: number }
   readonly recording: { readonly active: boolean }
@@ -380,6 +388,28 @@ export const PANEL_LAYOUT_TABLE: readonly PanelLayoutRow[] = [
 ]
 
 const ROWS_BY_ID = new Map(BAR_LAYOUT_TABLE.map((row) => [row.id, row]))
+
+/**
+ * Rows whose content the platform kit cannot model. The media strip, the SNI
+ * tray and the capture-process recording slot are app policy + foreign content,
+ * not presentational bar items: they keep their own content renderer. Every
+ * other row renders through the kit (see `bar/desktop.tsx`), and
+ * `tests/ts/desktop-kit-usage.test.ts` pins this partition as exhaustive.
+ *
+ * `audio-mic` is kit-modeled (it is an icon slot) but the bar enriches it with
+ * the live-recording dot; that badge is app content layered on the kit slot,
+ * not a second bar-item implementation.
+ */
+export const APP_CONTENT_IDS: ReadonlySet<string> = new Set([
+  "media-strip",
+  "tray",
+  "recording",
+])
+
+/** Whether a table row renders through the shared desktop kit. */
+export function isKitModeledRow(row: BarLayoutRow): boolean {
+  return !APP_CONTENT_IDS.has(row.id)
+}
 
 /** One row by registry/layout id. Throws on an unknown id (a table bug). */
 export function barLayoutRow(id: string): BarLayoutRow {

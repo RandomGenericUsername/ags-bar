@@ -271,7 +271,7 @@ test("the media transport row resolves its glyphs on the container surface", () 
 })
 
 test("the fixed call sites resolve against the committed artifact", () => {
-  // The committed artifact is the pinned `ags-platform v1.4.1` manifest (AD-37),
+  // The committed artifact is the pinned `ags-platform v1.5.0` manifest (AD-37),
   // whose bundled `icons.json` is regenerated from `dotfiles-assets v1.2.0`:
   // `brightness` and the media groups serve both surfaces, so the pre-converge
   // fallback the installer ships resolves the BUG-001 call sites by itself.

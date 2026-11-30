@@ -294,8 +294,8 @@ export interface SanitizedLayout {
  *
  * Missing glyphs are NOT handled here: the icon side degrades at resolve
  * time, in `lib/icons.ts` `resolveIcon` (the platform chain returns null for an
- * unresolvable `(group, surface, state key)` and `applyIconSource` blanks the
- * image) — pinned by `tests/ts/icon-state-keys.test.ts`. The runtime-emitted
+ * unresolvable `(group, surface, state key)` and the kit's `applyDesktopIcon`
+ * blanks the image) — pinned by `tests/ts/icon-state-keys.test.ts`. The runtime-emitted
  * manifest is already gated at load, so the bar enforces the layout rules here
  * and the icon rule at resolve time rather than validating the artifact twice
  * at startup.

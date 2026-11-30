@@ -230,8 +230,10 @@ check("the media strip is declared, placed and rendered", () => {
   assert.ok(trayAt > stripAt, "media-strip must sit before the tray slot");
   const layout = read(join(AGS, "bar/layout.default.ts"));
   assert.match(layout, /BAR_LAYOUT_TABLE/, "the default layout is not derived from the table");
-  const registry = read(join(AGS, "bar/registry.ts"));
-  assert.match(registry, /widgets\.set\("media-strip"/, "the registry does not render media-strip");
+  const bindings = read(join(AGS, "bar/bindings.ts"));
+  assert.match(bindings, /custom\.set\("media-strip"/, "the bindings do not mount media-strip");
+  const desktop = read(join(AGS, "bar/desktop.tsx"));
+  assert.match(desktop, /bindings\.custom\.get/, "the renderer does not mount app content");
   const widget = read(join(AGS, "bar/widgets/media.tsx"));
   assert.match(widget, /mediaWidgetEnabled\(\)\s*&&\s*playingRows\(model\)\.length > 0/,
     "the strip is not gated on the setting plus a current player");

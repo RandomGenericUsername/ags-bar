@@ -1,88 +1,11 @@
-window#bar {
-  background-color: transparent;
-  color: @on_surface;
-  font-weight: bold;
-  min-height: 48px;
-}
-
-window#bar > centerbox {
-  background-color: transparent;
-  border-radius: 10px;
-  margin: 2px;
-}
-
-window#bar label {
-  padding: 0 12px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-}
-
-/* Widget icon normalization — all SVGs render at consistent size
-   regardless of intrinsic viewBox (battery=1024, wifi=96, etc.) */
-.widget-icon {
-  min-width: 28px;
-  min-height: 28px;
-  /* Glyph-shaped dropshadow ON the icon itself (macOS look) — renders on
-     non-symbolic SVG pixbufs; verified live 2026-09-09. */
-  -gtk-icon-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
-}
-
-
-
-.widget {
-  padding: 0 8px;
-}
-
-/* Icon-only floating buttons — every widget renders as a bare icon floating
-   on the wallpaper: no button chrome, no box plate. The depth comes ONLY from
-   the glyph-shaped -gtk-icon-shadow on .widget-icon (the icon's own
-   dropshadow) + label text-shadow — verified live 2026-09-09. */
-.widget {
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-}
-
-.widget:hover,
-.widget:active,
-.widget:checked,
-.widget:focus {
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-}
-
-/* Workspace indicator */
-.workspace-indicator {
-  padding: 0 8px;
-}
-
-.workspace-indicator button {
-  min-width: 38px;
-  min-height: 38px;
-  border-radius: 8px;
-  padding: 0 4px;
-}
-
-.workspace-indicator button.workspace-btn {
-  background-color: transparent;
-  color: @on_surface;
-}
-
-.workspace-indicator button.active {
-  background-color: @primary;
-  color: @on_primary;
-}
-
-/* Clock */
-.clock {
-  padding: 0 16px;
-  font-size: 16px;
-}
-
-/* Battery widget */
-/* Network widget */
+/* ── App stylesheet ─────────────────────────────────────────────────────
+   The SHARED desktop kit (`ags-platform/kit/desktop/style.css`, imported by
+   `app.tsx` and applied BEFORE this file) owns the bar shell, widget/icon
+   chrome, workspace indicator, clock, panel surface/cards/tiles/nav/slider/
+   row and inert declarations. This file keeps only what the kit does not own:
+   the app's rich content (tray, media strip, recording slot), the settings
+   panel's app-specific rows/controls, and the per-surface popovers.
+   Duplicating a kit declaration here is a regression (REQ-030). */
 
 /* Tray (StatusNotifier items) — bare icons; the popover surface/palette comes
    from the adw named-color overrides (popover_bg_color / popover_fg_color). */
@@ -124,25 +47,11 @@ window#bar label {
   box-shadow: none;
 }
 
-/* The former `.power-profile-item` rules (and their `.active` variant) are
-   GONE, not relocated: they styled the `<popover>` that `bar/widgets/battery.tsx`
-   used to carry for right-click profile selection. That popover is replaced by
-   the battery panel, whose rows reuse `.settings-net` (and its `.sel`). The
-   rules became unreferenced at the same moment, so leaving them would have been
-   dead CSS that still reads as if the popover existed. Note the old `.active`
-   inverted the text (solid field + inverted ink); the settings vocabulary
-   deliberately does NOT — see `.settings-net.sel`. */
-
 /* ── Settings panel ─────────────────────────────────────────────────────
-   Second window in the always-on bar instance. Surface-panel = alpha(@surface,
-   .94) + 1.5px @primary + radius 12; cards =
-   alpha(@surface_container_high,.18) + hairline. Capability glyphs render
-   bare; ITR bakes their tint into separate variants so on = @primary (accent)
-   and off = @on_surface (neutral, dimmed by opacity). Selected row =
-   @primary_container fill with @on_primary_container text: a light @primary
-   fill would force every nested label and action to flip its ink. Slider
-   track = alpha(@on_surface,.16), fill @primary, thumb @on_surface. Semantic
-   roles only; no literal colors. */
+   Second window in the always-on bar instance. The kit owns the surface
+   (`.settings-surface`: alpha(@surface,.94) + 1.5px @primary + radius 12),
+   cards, tiles, nav header, slider and connectivity rows. This section keeps
+   the app's own panel chrome and controls. Semantic roles only. */
 
 window.settings-catcher,
 window.settings-panel {
@@ -158,13 +67,6 @@ window.settings-panel {
   background-color: alpha(@surface, 0.01);
 }
 
-.settings-surface {
-  background-color: alpha(@surface, 0.94);
-  border: 1.5px solid @primary;
-  border-radius: 12px;
-  padding: 11px;
-}
-
 .settings-scroll,
 .settings-scroll viewport {
   background-color: transparent;
@@ -177,80 +79,8 @@ window.settings-panel {
   background-color: alpha(@on_surface, 0.25);
 }
 
-/* Cards */
-.settings-card {
-  background-color: alpha(@surface_container_high, 0.18);
-  border: 1px solid alpha(@on_surface, 0.10);
-  border-radius: 9px;
-  padding: 10px 11px;
-}
-
-.settings-card-title {
-  font-size: 12.5px;
-  font-weight: 650;
-}
-
-/* Capability tile — icon is the toggle, row/chevron opens the list */
-.settings-tile {
-  background-color: alpha(@surface_container_high, 0.18);
-  border: 1px solid alpha(@on_surface, 0.10);
-  border-radius: 9px;
-  padding: 8px 11px 8px 10px;
-}
-
-.settings-tile-title {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.settings-tile-sub {
-  font-size: 11px;
-  color: alpha(@on_surface, 0.62);
-}
-
-.settings-chevron {
-  font-size: 16px;
-  color: alpha(@on_surface, 0.5);
-}
-
-/* Icon toggle — the glyph IS the power switch. It renders bare: the on/off
-   tint is baked by ITR into two variants (`wifi`/`bluetooth` = @primary,
-   `-off` = neutral @on_surface), so there is no background, border, or
-   -gtk-icon-filter container here. */
-.settings-icon-toggle {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 0;
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-}
-
-.settings-icon-toggle:hover,
-.settings-icon-toggle:active,
-.settings-icon-toggle:focus {
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-}
-
-/* Capability glyph (main-view Wi-Fi / Bluetooth tiles) */
-.settings-toggle-glyph {
-  min-width: 28px;
-  min-height: 28px;
-}
-
-/* Off state reads by BRIGHTNESS, not hue: roles can be near-identical on some
-   wallpapers (e.g. @secondary_container and @primary can both read as a
-   mid-tone), so the pipeline renders the off variant in neutral @on_surface
-   and this dims it — the GUI family's disabled treatment. */
-.settings-icon-toggle.off .settings-toggle-glyph {
-  opacity: 0.4;
-}
-
-/* Subview header toggle glyph — a touch smaller than the tiles */
+/* Subview header toggle glyph — a touch smaller than the tiles (kit owns the
+   base `.settings-toggle-glyph` size). */
 .settings-nav-header .settings-toggle-glyph {
   min-width: 22px;
   min-height: 22px;
@@ -283,141 +113,7 @@ window.settings-panel {
   font-weight: 600;
 }
 
-/* Nav header (subviews) */
-.settings-nav-header {
-  min-height: 26px;
-  /* The switch inside is correctly centred in this 26px row, but the row was
-     not centred in the section a human actually sees (inner-top of the surface
-     down to the .settings-divider grey line). The surface's 11px padding all
-     lands ABOVE the header while only the divider's 4px margin lands below,
-     so the pill measured 12px from the top and 5px from the bottom — a 7px
-     asymmetry that read as the toggle sitting on the floor. 7px of bottom
-     padding balances it: 11+1 above, 1+7+4 below. Do NOT try to fix this by
-     nudging the switch itself (margin/valign on .settings-switch): the widget
-     is already centred, and GTK4 CSS has no `valign` property at all. */
-  padding-bottom: 7px;
-}
-
-.settings-back {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0;
-  border-radius: 8px;
-  background-color: alpha(@on_surface, 0.12);
-  background-image: none;
-  border: none;
-  box-shadow: none;
-  color: @on_surface;
-}
-
-.settings-back:hover {
-  background-color: alpha(@on_surface, 0.2);
-}
-
-.settings-back-glyph {
-  font-size: 18px;
-}
-
-.settings-nav-title {
-  font-size: 13.5px;
-  font-weight: 650;
-}
-
-/* Slider (Gtk.Scale) */
-.settings-slider {
-  min-height: 20px;
-}
-
-.settings-slider-glyph {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-}
-
-.settings-slider-glyph:hover {
-  background-color: alpha(@on_surface, 0.1);
-  border-radius: 6px;
-}
-
-.settings-slider-icon {
-  opacity: 0.85;
-}
-
-.settings-level-slider trough {
-  min-height: 10px;
-  min-width: 10px;
-  border-radius: 99px;
-  background-color: alpha(@on_surface, 0.16);
-  border: none;
-}
-
-.settings-level-slider trough highlight {
-  border-radius: 99px;
-  background-color: @primary;
-}
-
-.settings-level-slider trough slider {
-  min-width: 15px;
-  min-height: 15px;
-  margin: -3px 0;
-  border: none;
-  border-radius: 50%;
-  background-color: @on_surface;
-  box-shadow: none;
-}
-
-.settings-level-slider value {
-  color: transparent;
-}
-
-/* Wi-Fi / Bluetooth rows */
-.settings-net {
-  min-height: 0;
-  padding: 8px 9px;
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  border-radius: 7px;
-  box-shadow: none;
-  color: @on_surface;
-}
-
-.settings-net:hover {
-  background-color: alpha(@on_surface, 0.08);
-}
-
-.settings-net.sel {
-  background-color: @primary_container;
-  color: @on_primary_container;
-}
-
-/* Paired but not currently seen (asleep / out of range): dimmed, Connect is
-   insensitive. Unpair stays available. */
-.settings-net.out-of-range {
-  opacity: 0.45;
-}
-
-/* min-width keeps the name cell from collapsing while the badge reserves its
-   own width; truncation itself is widget-level (maxWidthChars + ellipsize —
-   GTK4 has no max-width). */
-.settings-net-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  min-width: 48px;
-}
-
-.settings-net-sub {
-  font-size: 10.5px;
-  color: alpha(@on_surface, 0.62);
-}
-
-.settings-net.sel .settings-net-sub {
-  color: alpha(@on_primary_container, 0.85);
-}
+/* App-specific settings rows and actions (the kit owns `.settings-net`). */
 
 .settings-badge {
   font-size: 9.5px;
@@ -645,7 +341,6 @@ window.settings-panel {
   color: @tertiary;
 }
 
-
 /* ── Wi-Fi redesign ──────────────────────────────────────────────── */
 
 /* macOS-style power switch (native Gtk.Switch) — mock: 42x24 track,
@@ -708,10 +403,6 @@ window.settings-panel {
 }
 
 /* Signal icon in rows */
-.settings-net-signal {
-  min-width: 30px;
-  min-height: 30px;
-}
 
 /* Security warning (state-1-connected row: info glyph + text) */
 .settings-security-warn {
@@ -1087,7 +778,6 @@ window.settings-panel {
 .battery-deeplink:focus {
   background-color: alpha(@on_surface, 0.05);
 }
-
 
 /* ── Wi-Fi popover (REQ-007) ──────────────────────────────────────────────
    STRUCTURE + FALLBACK. The runtime-selected skin paints the `wifi-*` role
@@ -1482,7 +1172,6 @@ popover.wifi-settings-popover > contents {
 }
 .wifi-run-now:disabled { opacity: 0.62; }
 .wifi-settings-foot { margin-top: 10px; padding-top: 9px; border-top: 1px solid alpha(@on_surface, 0.07); font-size: 10.5px; color: alpha(@on_surface, 0.4); }
-
 
 /* ── Bluetooth popover (REQ-009) ──────────────────────────────────────────
    STRUCTURE + FALLBACK. The runtime-selected skin paints the `bt-*` role

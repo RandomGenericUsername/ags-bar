@@ -1,11 +1,24 @@
+/**
+ * Audio bar items (REQ-030).
+ *
+ * Output: a kit `IconSlot` (table-declared `volume` state key) plus the app
+ * policy the kit cannot know — left click opens the sound panel, right click
+ * launches pavucontrol, wheel nudges the preferred output level.
+ *
+ * Microphone: still app content *inside* a rich shell, because the green live
+ * dot is a badge the descriptor vocabulary cannot express (the kit models a
+ * plain icon slot). Its glyph is drawn with the kit's host adapter
+ * (`applyDesktopIcon`), so icon drawing has one implementation.
+ */
+
 import { Gtk } from "ags/gtk4"
 import { createComputed, createEffect } from "ags"
+import { applyDesktopIcon } from "ags-platform/kit/desktop/render"
 import { resolveIcon } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
-import { applyIconSource } from "../../kit/widget"
-import type { DescriptorSpec, RichWidgetSpec } from "../../kit/widget"
-import { widgetIconByStateKey, widgetIconSize } from "../layout-table"
 import { overlays } from "../../kit/overlay"
+import type { RichWidgetSpec } from "../../kit/widget"
+import { widgetIconByStateKey, widgetIconSize } from "../layout-table"
 import {
   projectBarIndicators,
   volumeStateKey,
@@ -14,40 +27,9 @@ import {
 } from "../../audio/presentation/bar-indicators"
 import { clampVolume } from "../../audio/presentation/levels"
 import type { AudioPanelBinding } from "../../audio/AudioPopup"
+import type { BarItemBinding } from "../items"
+import type { IconSource } from "ags-platform/ports/icon-source"
 
-/**
- * Audio bar indicators (add-pipewire-audio-control; migrated to the composition
- * binding by finish-audio-bar-migration; moved onto the shapes by this change).
- *
- * Two bare SVG glyphs (no glyph font, no pill background, no percentage label —
- * the dotfiles bar convention), resolved through IconRegistry:
- *
- *   OutputIndicator — level-aware `volume` group, a `DescriptorSpec`.
- *     Left-click  → toggle the audio popup under this icon.
- *     Right-click → launch pavucontrol (the doc's conventional GUI).
- *     Scroll      → adjust the preferred output volume.
- *
- *   MicIndicator — `microphone` group (mic-on / mic-off), visible ONLY while a
- *     recording stream is active, carrying the green live dot. It is a
- *     `RichWidgetSpec` because the live-dot badge is content the descriptor
- *     vocabulary (icon + label) cannot express; doc 101 §5 lists it as a
- *     descriptor, but preserving the badge wins.
- *     Left-click  → open the popup (the Input section lives in the main view).
- *
- * BOTH are thin renderers of `projectBarIndicators(binding.model())`: the state
- * comes from the same composition root the panel uses, so the bar glyph and the
- * panel it opens can never disagree. The widget owns no AstalWp access and no
- * threshold table — those live in the domain adapter and the pure projection.
- * The shared shell owns the root, the tooltip, the anchor record and the
- * gestures.
- */
-
-/**
- * The bar's two icons, as state-key refs (spine AD-7). Code emits the state key
- * (`volume-medium`, `microphone-mic-off`); the manifest's `bar_mappings.states`
- * maps it to a variant and the registry maps the variant to art. A key with no
- * table entry blanks rather than throwing.
- */
 const outputIcon = widgetIconByStateKey("audio-output", (s: BarIndicatorState) =>
   volumeStateKey(s.output.muted, s.output.level),
 )
@@ -55,24 +37,25 @@ const micIcon = widgetIconByStateKey("audio-mic", (s: BarIndicatorState) =>
   microphoneStateKey(s.mic.variant),
 )
 
-export function createAudioOutputWidget(
+/** The output glyph + gestures, fed to the kit's `IconSlot`. */
+export function createAudioOutputBinding(
   binding: AudioPanelBinding,
-): DescriptorSpec<BarIndicatorState> {
+  pointerX: () => number | null,
+): BarItemBinding {
   const indicators = createComputed(() => projectBarIndicators(binding.model()))
+  const source = createComputed<IconSource | null>(() => resolveIcon(outputIcon, indicators()))
 
   return {
-    id: "audio-output",
-    read: () => indicators(),
-    class: "audio-widget",
+    className: "audio-widget",
+    icon: source,
     tooltip: () => "Audio — click to open, right-click for pavucontrol, scroll to adjust",
-    icon: outputIcon,
     // Left click opens the popup under this icon; the coordinator closes the
     // other overlays first and stores the pointer x.
-    primary: (_s, anchorX) => overlays.toggle("audio", anchorX),
+    activate: () => overlays.toggle("audio", pointerX()),
     secondary: () => {
       void launchScopedApp("pavucontrol")
     },
-    scroll: (_s, dy) => {
+    scroll: (dy) => {
       // Dispatch the SAME selected-output action the panel and Settings use.
       const model = binding.model()
       const id = model.preferredOutputId
@@ -84,6 +67,10 @@ export function createAudioOutputWidget(
   }
 }
 
+/**
+ * The microphone glyph + live dot. `RichWidgetSpec` because the dot is content
+ * the descriptor cannot express; the glyph itself is the kit's icon adapter.
+ */
 export function createAudioMicWidget(
   binding: AudioPanelBinding,
   showLiveDotRing = true,
@@ -103,7 +90,7 @@ export function createAudioMicWidget(
           class="widget-icon"
           $={(self) => {
             createEffect(() => {
-              applyIconSource(self, resolveIcon(micIcon, indicators()))
+              applyDesktopIcon(self, resolveIcon(micIcon, indicators()))
             })
           }}
         />

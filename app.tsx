@@ -2,6 +2,7 @@ import app from "ags/gtk4/app"
 import Gtk from "gi://Gtk?version=4.0"
 import GLib from "gi://GLib?version=2.0"
 import style from "./style.css"
+import kitStyle from "ags-platform/kit/desktop/style.css"
 import Bar from "./bar/Bar"
 import { SettingsCatcher, SettingsPanel } from "./settings-panel/SettingsPanel"
 import { WifiPopup, WifiPopupCatcher } from "./components/wifi/WifiPopup"
@@ -40,7 +41,12 @@ function addWindow(element: JSX.Element): void {
 
 app.start({
   instanceName: "ags",
-  css: style,
+  // The shared desktop kit's stylesheet first (REQ-030: it owns the bar shell,
+  // widget, workspace, clock, panel-row and inert declarations), then the
+  // app's own sheet, which keeps the app-specific surfaces and now carries only
+  // what the kit does not own. Bar rules come last so any remaining app
+  // override wins, exactly as before the split.
+  css: `${kitStyle}\n${style}`,
   // External control surface for the popups: a Hyprland keybind runs
   // `ags request popup-close` because the popups run with keyboard mode NONE
   // (so plain Escape can't reach them without stealing app input). One global

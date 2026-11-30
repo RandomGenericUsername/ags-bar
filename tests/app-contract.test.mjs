@@ -78,7 +78,10 @@ test("the manifest agrees with app.tsx, the window and the stylesheet", () => {
   const app = readText("app.tsx");
   assert.match(app, /instanceName:\s*"ags"/);
   assert.match(readText("bar", "Bar.tsx"), /name="bar"/);
-  assert.match(readText("style.css"), /window#bar/);
+  // The bar shell's declarations live in the shared desktop kit's stylesheet
+  // (REQ-030); app.tsx imports it. The bar's own sheet keeps app-only surfaces.
+  assert.match(app, /ags-platform\/kit\/desktop\/style\.css/);
+  assert.match(readText("bar", "Bar.tsx"), /class="bar"/);
   assert.equal(JSON.parse(readText("package.json")).name, "ags-bar");
 });
 
@@ -291,9 +294,9 @@ test("the contracts v0.12.0 manifest schema agrees with the platform", () => {
   );
 });
 
-test("the Makefile pins the v1.4.1 platform / v0.12.0 contracts tuple", () => {
+test("the Makefile pins the v1.5.0 platform / v0.12.0 contracts tuple", () => {
   const makefile = readText("Makefile");
-  assert.match(makefile, /^AGS_PLATFORM_VERSION := v1\.4\.1$/m);
+  assert.match(makefile, /^AGS_PLATFORM_VERSION := v1\.5\.0$/m);
   assert.match(makefile, /^CONTRACTS_VERSION := v0\.12\.0$/m);
   assert.match(makefile, /^BUNDLE_FILE := build\/ags-bar\.js$/m);
 });

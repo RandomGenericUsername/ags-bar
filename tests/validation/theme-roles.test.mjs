@@ -47,9 +47,14 @@ assert.deepEqual(
     legacy.join("\n"),
 );
 
-const css = ["style.css", "audio/audio-panel.css"]
-  .map((file) => readFileSync(join(AGS, file), "utf8"))
-  .join("\n");
+// The app's applied stylesheets: the shared desktop kit's sheet (imported by
+// app.tsx) plus the app's own. REQ-030 moved the bar/panel declarations into
+// the kit, so both must be inspected for the role vocabulary.
+const css = [
+  readFileSync(join(AGS, "style.css"), "utf8"),
+  readFileSync(join(AGS, "audio/audio-panel.css"), "utf8"),
+  readFileSync(join(AGS, "node_modules/ags-platform/kit/desktop/style.css"), "utf8"),
+].join("\n");
 
 // The role set the migration actually relies on. Keeping this explicit means a
 // stylesheet cannot quietly fall back to a producer alias (`@foreground`,

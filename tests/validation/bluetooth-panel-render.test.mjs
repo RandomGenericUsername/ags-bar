@@ -46,7 +46,7 @@ const view = stripComments(read("components/bluetooth/use-bluetooth-view.ts"))
 const confirm = stripComments(read("components/bluetooth/confirm-state.ts"))
 const settingsView = stripComments(read("settings-panel/views/BluetoothView.tsx"))
 const service = stripComments(read("services/bluetooth-service.ts"))
-const widget = stripComments(read("bar/widgets/bluetooth.tsx"))
+const widget = stripComments(read("bar/widgets/bluetooth.ts"))
 const css = read("style.css")
 const btCss = css.slice(css.indexOf("Bluetooth popover (REQ-009)"))
 
@@ -234,7 +234,7 @@ check("the settings subview keeps its body and shares state/effects/confirm", ()
 })
 
 check("bar Bluetooth glyph is highlighted while the popover is open", () => {
-  assert.match(widget, /class: "bluetooth-widget"/)
+  assert.match(widget, /className: "bluetooth-widget"/)
   assert.match(widget, /bluetoothPopupVisible\(\)/)
   assert.match(widget, /bluetooth-open/)
   assert.match(btCss, /\.bluetooth-widget\.bluetooth-open/)

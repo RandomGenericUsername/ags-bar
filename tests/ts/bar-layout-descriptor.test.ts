@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { DEFAULT_LAYOUT } from "../../bar/layout.default.ts"
+import { sampleLayoutState } from "./fixtures/layout-state.ts"
 import {
   BAR_LAYOUT_TABLE,
   DESCRIPTOR_VERSION,
@@ -26,49 +27,7 @@ import {
  */
 
 function sampleState(): LayoutState {
-  return {
-    clock: "20:14",
-    media: { enabled: true, playing: 1 },
-    tray: { count: 2 },
-    recording: { active: true },
-    battery: {
-      percentage: 0.75,
-      charging: false,
-      isPresent: true,
-      timeToFull: 0,
-      timeToEmpty: 11_400,
-    },
-    audio: {
-      present: true,
-      indicators: {
-        output: { variant: "medium", level: 0.6, muted: false },
-        mic: { variant: "mic-on", live: true },
-      },
-    },
-    network: {
-      wifi: { enabled: true, state: 100, strength: 82 },
-      wired: null,
-      connectivity: 3,
-    },
-    bluetooth: { powered: true },
-    panel: {
-      wifi: {
-        enabled: true,
-        phase: "idle",
-        connected: true,
-        ssid: "garuda-5G",
-        strength: 82,
-      },
-      bluetooth: {
-        powered: true,
-        connected: true,
-        alias: "Garuda Buds",
-        name: "Garuda Buds",
-        battery: 0,
-      },
-      volume: { muted: false, level: 0.6 },
-    },
-  }
+  return sampleLayoutState()
 }
 
 function withState(patch: (state: LayoutState) => LayoutState): LayoutState {

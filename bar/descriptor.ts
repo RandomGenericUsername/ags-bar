@@ -27,7 +27,8 @@ import { createBluetoothReadModel } from "../domains/bluetooth/astal"
 import { connectState, wifiEnabled, wifiNetworks } from "../services/wifi-service"
 import { mediaWidgetEnabled } from "../settings/state"
 import { tray, visibleTrayItems } from "../lib/status-notifier"
-import { formatClockTime } from "./widgets/clock"
+import { formatClockTime, formatDate } from "./clock"
+import { WORKSPACE_COUNT, focusedWorkspaceId } from "./widgets/workspaces"
 import { recordingState } from "./widgets/recording"
 import {
   buildDescriptor,
@@ -154,6 +155,8 @@ function snapshotReadings(
 
   return {
     clock: formatClockTime(),
+    date: formatDate(),
+    workspaces: { count: WORKSPACE_COUNT, active: focusedWorkspaceId() },
     media: { enabled: mediaWidgetEnabled(), playing: model.playingRows.length },
     tray: { count: trayCount },
     recording: { active: recording !== "idle" && isTopBarControls(controls()) },
