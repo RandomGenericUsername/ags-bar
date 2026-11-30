@@ -1,7 +1,8 @@
 import Gtk from "gi://Gtk?version=4.0"
 import Gdk from "gi://Gdk?version=4.0"
 import { createBinding, createState } from "ags"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { BAR_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import {
   isBluetoothItem,
   isNetworkItem,
@@ -23,7 +24,7 @@ const TRAY_ICON_OVERRIDES: Array<[string, [string, string]]> = [
 function overrideIconPath(item: Item): string | null {
   const identity = `${item.id ?? ""} ${item.item_id ?? ""} ${item.title ?? ""}`.toLowerCase()
   for (const [match, [group, variant]] of TRAY_ICON_OVERRIDES) {
-    if (identity.includes(match)) return registry.resolve(group, variant)
+    if (identity.includes(match)) return resolveVariant(group, BAR_ICON_SURFACE, variant)
   }
   return null
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { iconByVariant } from "ags-platform/ports/icon-source"
+import { BAR_ICON_SURFACE } from "../../bar/icon-provider.ts"
 import type {
   BarContext,
   BarWidgetSpec,
@@ -28,7 +29,7 @@ test("every shape shares one Shell, and BarWidgetSpec is realized from Descripto
   const descriptor: DescriptorSpec<undefined> = {
     id: "btop",
     read: () => undefined,
-    icon: iconByVariant("btop", () => "btop"),
+    icon: iconByVariant("btop", BAR_ICON_SURFACE, () => "btop"),
   }
 
   // The four live descriptors declare BarWidgetSpec<S>; the alias must accept a

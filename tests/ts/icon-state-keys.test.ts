@@ -6,8 +6,13 @@ import { dirname, join } from "node:path"
 import {
   iconByStateKey,
   resolveIconSource,
-  type IconProvider,
+  type IconSurface,
 } from "ags-platform/ports/icon-source"
+import {
+  BAR_ICON_SURFACE,
+  PANEL_ICON_SURFACE,
+  createManifestIconProvider,
+} from "../../bar/icon-provider.ts"
 import {
   volumeStateKey,
   microphoneStateKey,
@@ -17,16 +22,18 @@ import {
   UNLISTED_MODE,
   powerModeStateKey,
 } from "../../components/battery/presentation.ts"
+import { batteryStateKey } from "../../components/battery/battery-icon.ts"
 
 /**
- * The uniform icon contract (spine AD-7; doc 101 §7, §13 step 3).
+ * The uniform icon contract, surface-aware (spine AD-7; doc 101 §7; REQ-149).
  *
- * Code emits a STATE KEY; the manifest's `bar_mappings.states` maps it to a
- * variant; the registry maps the variant to art. This suite is PURE (no GTK, no
- * `ags`) and resolves through the REAL committed manifest, so it also pins the
- * AD-21 single-manifest claim: every key the migrated call sites emit names a
- * variant that actually exists, and a key that does not blanks rather than
- * throwing.
+ * Code emits the pair (surface, state key); the manifest's `bar_mappings.states`
+ * maps the key to a variant; the runtime's surface picks the drawing and bakes
+ * its ink into the artifact. This suite is PURE (no GTK, no `ags`) and resolves
+ * through the REAL committed manifest — the same artifact provisioning installs
+ * and the runtime emits — so it also pins the AD-21 single-manifest claim: every
+ * key the migrated call sites emit names a variant that actually exists, and a
+ * key that does not blanks rather than throws.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -35,6 +42,12 @@ const manifest = JSON.parse(readFileSync(join(AGS, "icons.json"), "utf8")) as Re
   string,
   unknown
 >
+
+/** The manifest-backed provider, over a stable artifact prefix. */
+const provider = createManifestIconProvider(manifest, {
+  dir: "/icons",
+  exists: () => true,
+})
 
 interface ManifestGroup {
   variants: Array<{ name: string; output: string }>
@@ -47,22 +60,8 @@ function group(name: string): ManifestGroup | null {
   return value !== null && typeof value === "object" ? (value as ManifestGroup) : null
 }
 
-/** An `IconProvider` backed by the real manifest tables — the same shape `icon.ts` adapts. */
-function manifestProvider(): IconProvider {
-  return {
-    barMappings: (name) => {
-      const bm = group(name)?.bar_mappings
-      return bm ? { states: bm.states } : null
-    },
-    resolve: (name, variant) => {
-      const entry = group(name)?.variants.find((v) => v.name === variant)
-      return entry ? { kind: "file", path: entry.output } : null
-    },
-  }
-}
-
-test("the manifest carries a numeric schemaVersion alongside its groups", () => {
-  assert.equal(typeof manifest.schemaVersion, "number")
+test("the manifest carries the schema_major 2 version alongside its groups", () => {
+  assert.equal(manifest.schemaVersion, 2)
 })
 
 test("volumeStateKey emits the volume group's state keys", () => {
@@ -84,35 +83,57 @@ test("powerModeStateKey emits the power-mode group's state keys", () => {
   assert.equal(powerModeStateKey(UNLISTED_MODE), "power-mode-unknown")
 })
 
-test("each migrated state key resolves through the real manifest to art", () => {
-  const provider = manifestProvider()
-  const cases: Array<[string, string, string]> = [
-    ["volume", "volume-medium", "volume-medium.svg"],
-    ["microphone", "microphone-mic-off", "microphone-mic-off.svg"],
-    ["power-mode", "power-mode-powersave", "power-mode-powersave.svg"],
+test("each migrated state key resolves through the real manifest to its surface's art", () => {
+  const cases: Array<[string, string, IconSurface, string]> = [
+    // group, state key, surface, artifact
+    ["volume", "volume-medium", BAR_ICON_SURFACE, "volume-medium@wallpaper.svg"],
+    ["volume", "volume-medium", PANEL_ICON_SURFACE, "volume-medium@dark-glass.svg"],
+    ["microphone", "microphone-mic-off", BAR_ICON_SURFACE, "microphone-mic-off@wallpaper.svg"],
+    ["microphone", "microphone-mic-off", PANEL_ICON_SURFACE, "microphone-mic-off@dark-glass.svg"],
+    // `power-mode` is a panel-only group: dark glass is its only served surface.
+    ["power-mode", "power-mode-powersave", PANEL_ICON_SURFACE, "power-mode-powersave.svg"],
   ]
-  for (const [groupName, key, output] of cases) {
-    const ref = iconByStateKey(groupName, () => key)
+  for (const [groupName, key, surface, artifact] of cases) {
+    const ref = iconByStateKey(groupName, surface, () => key)
     assert.deepEqual(
       resolveIconSource(provider, ref, undefined),
-      { kind: "file", path: output },
-      `${groupName}/${key} should resolve to ${output}`,
+      { kind: "file", path: `/icons/${artifact}` },
+      `${groupName}/${key} on ${surface} should resolve to ${artifact}`,
     )
   }
 })
 
+test("the battery panel's state key resolves on the panel surface", () => {
+  const key = batteryStateKey(0.42, true)
+  const ref = iconByStateKey("battery", PANEL_ICON_SURFACE, () => key)
+  assert.deepEqual(resolveIconSource(provider, ref, undefined), {
+    kind: "file",
+    path: "/icons/battery-25-charging@dark-glass.svg",
+  })
+})
+
 test("an unknown state key blanks, never throws", () => {
-  const provider = manifestProvider()
-  const unknown = iconByStateKey("volume", () => "volume-does-not-exist")
+  const unknown = iconByStateKey("volume", BAR_ICON_SURFACE, () => "volume-does-not-exist")
   assert.equal(resolveIconSource(provider, unknown, undefined), null)
 
   // The undeclared power tier's key is deliberately absent: it blanks.
-  const unlisted = iconByStateKey("power-mode", () => powerModeStateKey(UNLISTED_MODE))
+  const unlisted = iconByStateKey(
+    "power-mode",
+    PANEL_ICON_SURFACE,
+    () => powerModeStateKey(UNLISTED_MODE),
+  )
   assert.equal(resolveIconSource(provider, unlisted, undefined), null)
 })
 
+test("a surface the group does not serve blanks LOUDLY, never borrows another surface's art", () => {
+  // `network` is a wallpaper-only group (a panel row asking for its glyph has
+  // no legal drawing; the ref is wrong, not the manifest).
+  const ref = iconByStateKey("network", PANEL_ICON_SURFACE, () => "wifi-full")
+  assert.equal(resolveIconSource(provider, ref, undefined), null)
+})
+
 test("every declared state key names a variant that exists in its group", () => {
-  for (const name of ["volume", "microphone", "power-mode"]) {
+  for (const name of ["volume", "microphone", "power-mode", "battery", "network"]) {
     const g = group(name)
     assert.ok(g?.bar_mappings, `${name} must declare bar_mappings`)
     const variantNames = new Set(g.variants.map((v) => v.name))

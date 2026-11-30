@@ -2,7 +2,9 @@ import Gtk from "gi://Gtk?version=4.0"
 import Pango from "gi://Pango?version=1.0"
 import Battery from "gi://AstalBattery"
 import { createBinding, createComputed, createEffect, For } from "ags"
-import { iconByStateKey, resolveIcon } from "ags-platform/adapters/icon"
+import { iconByStateKey } from "ags-platform/adapters/icon"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveIcon } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import type { IconSource } from "ags-platform/ports/icon-source"
 import { applyIconSource } from "../../kit/widget"
@@ -66,10 +68,11 @@ const NO_PERCENTAGE = "—"
  */
 const batteryIcon = iconByStateKey(
   "battery",
+  PANEL_ICON_SURFACE,
   (s: { percentage: number; charging: boolean }) =>
     batteryStateKey(s.percentage, s.charging),
 )
-const modeIcon = iconByStateKey("power-mode", (s: PowerMode) =>
+const modeIcon = iconByStateKey("power-mode", PANEL_ICON_SURFACE, (s: PowerMode) =>
   powerModeStateKey(s),
 )
 

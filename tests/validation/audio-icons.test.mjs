@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Icon-variant gate: every `system-*` volume variant the code can request must
-// exist in icons.json.
+// Icon-variant gate: every volume variant the code can request must exist in
+// icons.json, on the surface the control sits on.
 //
 // Added 2026-10-07 after a real defect that no other gate could see. The app
 // rows built their mute/level glyph as:
@@ -41,7 +41,10 @@ const volume = icons.volume;
 assert.ok(volume?.variants, "icons.json has no volume group");
 
 const available = new Set(volume.variants.map((v) => v.name));
-const expected = returned.map((name) => `system-${name}`);
+// REQ-028 / REQ-149: the `system-*` rows are retired. The surface is the
+// address dimension now: the panel draws the dark-glass drawing of the SAME
+// row, so the vocabulary is the bare row name.
+const expected = returned;
 
 const missing = expected.filter((name) => !available.has(name));
 assert.deepEqual(
@@ -52,10 +55,20 @@ assert.deepEqual(
     "A missing icon resolves to nothing and the image silently keeps its previous glyph."
 );
 
-// The specific historical defect, pinned.
+// The specific historical defect, pinned. The retired convention must not come
+// back: every level row is addressed by its bare name plus a surface.
 assert.ok(
   !available.has("system-high"),
   "system-high now exists -- the vocabulary and the art have converged; remove this note"
+);
+assert.deepEqual(
+  [...available].filter((name) => name.startsWith("system-")),
+  [],
+  "the volume group still carries retired system-* rows"
+);
+assert.ok(
+  volume.serves?.includes("dark-glass") && volume.serves?.includes("wallpaper"),
+  "the volume group must serve both the bar and the panel surface"
 );
 
 // App icons, same failure mode. The row picks its app icon from the app's
@@ -109,21 +122,22 @@ assert.equal(
 );
 
 // The microphone selector's resting glyph (add-system-icon-variants). The
-// generic DeviceSelector defaults to `system-low`, which only exists in the
-// volume group; the input selector must override it with a real microphone
-// variant or the glyph resolves to nothing and stays blank.
+// generic DeviceSelector's fallback is the volume group's `low` row; the input
+// selector must override it with a real microphone variant or the glyph
+// resolves to nothing and stays blank. (The old `system-low`/`system-mic-on`
+// names are retired by REQ-028; the trap is the same, the names are not.)
 const microphone = icons.microphone;
 assert.ok(microphone?.variants, "icons.json has no microphone group");
 const micNames = new Set(microphone.variants.map((v) => v.name));
 assert.deepEqual(
-  ["system-mic-on", "system-mic-off"].filter((name) => !micNames.has(name)),
+  ["mic-on", "mic-off"].filter((name) => !micNames.has(name)),
   [],
-  `microphone must define system-mic-on/off; available: ${[...micNames].sort().join(", ")}`
+  `microphone must define mic-on/mic-off; available: ${[...micNames].sort().join(", ")}`
 );
 const popupSrc = readFileSync(join(AGS, "audio/AudioPopup.tsx"), "utf8");
 assert.ok(
-  popupSrc.includes('fallbackVariant="system-mic-on"'),
-  "the Input DeviceSelector must pass fallbackVariant=\"system-mic-on\" (not system-low)"
+  popupSrc.includes('fallbackVariant="mic-on"'),
+  "the Input DeviceSelector must pass fallbackVariant=\"mic-on\" (not system-low)"
 );
 
 console.log(

@@ -1,5 +1,6 @@
 import type { BarWidgetSpec } from "../../kit/widget"
 import { iconByVariant } from "ags-platform/adapters/icon"
+import { BAR_ICON_SURFACE } from "../icon-provider"
 import { setIconCenterX, toggle } from "../../settings-panel/state"
 
 /**
@@ -16,7 +17,7 @@ export const settingsWidget: BarWidgetSpec<undefined> = {
   id: "settings",
   read: () => undefined,
   class: "settings-widget",
-  icon: iconByVariant("settings", () => "default"),
+  icon: iconByVariant("settings", BAR_ICON_SURFACE, () => "default"),
   tooltip: () => "Settings",
   primary: (_state, anchorX) => {
     if (anchorX !== null) setIconCenterX(anchorX)

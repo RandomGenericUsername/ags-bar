@@ -134,7 +134,7 @@ export function TrayBody({ binding }: { binding: AudioPanelBinding }) {
                 $={(self: Gtk.Button) => createEffect(() => accessibleLabel(self, "Open sound panel"))}
               >
                 <box spacing={7}>
-                  <image pixel_size={16} $={(self: Gtk.Image) => setImageOnce(self, icon("volume", "system-medium"))} />
+                  <image pixel_size={16} $={(self: Gtk.Image) => setImageOnce(self, icon("volume", "medium"))} />
                   <label class="audio-tray-open-label" label="Open sound panel" />
                 </box>
               </button>

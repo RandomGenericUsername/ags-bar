@@ -2,7 +2,8 @@ import { Accessor, For, createComputed, createEffect, createState } from "ags"
 import GLib from "gi://GLib?version=2.0"
 import Pango from "gi://Pango?version=1.0"
 import { Gtk } from "ags/gtk4"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { WifiSwitch } from "../primitives/WifiSwitch"
 import {
@@ -98,7 +99,7 @@ function Glyph({
   pixelSize: number
   cls?: string
 }) {
-  const src = registry.resolve("settings-panel", name)
+  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, name)
   return (
     <image
       class={cls ?? ""}
@@ -112,7 +113,11 @@ function Glyph({
 
 function RevealGlyph({ revealed }: { revealed: Accessor<boolean> }) {
   const src = createComputed(() =>
-    registry.resolve("settings-panel", revealed() ? "password-hide" : "password-show"),
+    resolveVariant(
+      "settings-panel",
+      PANEL_ICON_SURFACE,
+      revealed() ? "password-hide" : "password-show",
+    ),
   )
   return (
     <image

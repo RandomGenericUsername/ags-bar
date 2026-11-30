@@ -1,5 +1,6 @@
 import type { BarWidgetSpec } from "../../kit/widget"
 import { iconByStateKey } from "ags-platform/adapters/icon"
+import { BAR_ICON_SURFACE } from "../icon-provider"
 import { overlays } from "../../kit/overlay"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { isRunning as speedTestRunning } from "../../services/speedtest-service"
@@ -55,7 +56,7 @@ export const networkWidget: BarWidgetSpec<NetworkWidgetState> = {
     ].filter(Boolean)
     return classes.length > 0 ? classes.join(" ") : null
   },
-  icon: iconByStateKey("network", networkIconState),
+  icon: iconByStateKey("network", BAR_ICON_SURFACE, networkIconState),
   label: networkLabel,
   primary: (_state, anchorX) => overlays.toggle("wifi", anchorX),
   secondary: () => {

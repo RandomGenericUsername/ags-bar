@@ -1,3 +1,28 @@
+## v0.6.38 — 2026-11-29
+
+- Surface-aware icons (REQ-149 slice 7.1; `ags-platform v1.4.0`,
+  `dotfiles-assets v1.1.1`). Every icon call site names its surface:
+  `wallpaper` on the bar and status bar, `dark-glass` in the panels. The
+  `iconByStateKey`/`iconByVariant` refs take the surface argument and every
+  direct-variant lookup goes through one `resolveVariant(group, surface,
+  variant)` primitive. `bar_mappings.states` is unchanged.
+- The `system-*` convention is gone: no `system-` manifest rows, no
+  `"system-" + variant()` or `` `system-${...}` `` string surgery, no
+  per-panel variant-name hack. The bluetooth panel battery glyph now asks for
+  `battery-<level>`; the volume/microphone panel glyphs ask for their bare row
+  name on `dark-glass`, which the runtime bakes with that surface's ink.
+- Icon source is the runtime-emitted consumer manifest
+  (`$XDG_STATE_HOME/dotfiles/current/icons/icons.json`, `schemaVersion: 2`),
+  loaded through the platform's pure gate (`readIconManifest`/`readIconGroup`)
+  in `lib/icons.ts`; the platform's bundled manifest stays as the startup
+  fallback while no manifest has been emitted. `icons.json` is now the
+  `ags-platform v1.4.0` artifact byte for byte (AD-37) and
+  `EXPECTED_SCHEMA_VERSION` is 2.
+- Known corpus gap (reported, not patched here): `brightness` and the
+  `media-*` transport groups publish only their default drawing, so the
+  settings brightness glyph and the bar media strip keep that surface's
+  artifact until `dotfiles-assets` serves `wallpaper`/`dark-glass` for them.
+
 ## v0.6.34 (candidate, not deployed) — 2026-11-17
 
 - Transport row pinned into three fixed zones: shuffle left, previous /

@@ -1,7 +1,8 @@
 import { Accessor, createComputed, createEffect, createState, For } from "ags"
 import { Gtk } from "ags/gtk4"
 import Pango from "gi://Pango?version=1.0"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { appearance } from "../../lib/appearance"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import {
@@ -83,7 +84,7 @@ function BluetoothSignalIcon({ rssi }: { rssi: Accessor<number> }) {
   const seen = createComputed(() => rssi() < 0)
   const src = createComputed(() =>
     seen()
-      ? registry.resolve("settings-panel", "bluetooth-signal-" + signalVariant(rssi()))
+      ? resolveVariant("settings-panel", PANEL_ICON_SURFACE, "bluetooth-signal-" + signalVariant(rssi()))
       : null,
   )
   return (
@@ -289,7 +290,7 @@ export function BluetoothRow({ device: item }: { device: BluetoothDevice }) {
               $={(self) => {
                 createEffect(() => {
                   self.set_from_file(
-                    registry.resolve("battery", batteryVariant(battery())) ??
+                    resolveVariant("battery", PANEL_ICON_SURFACE, batteryVariant(battery())) ??
                       "",
                   )
                 })

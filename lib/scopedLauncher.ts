@@ -8,7 +8,8 @@
 import { execAsync } from "ags/process"
 import GLib from "gi://GLib?version=2.0"
 import { notifier } from "ags-platform/adapters/notifier"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../bar/icon-provider"
+import { resolveVariant } from "./icons"
 import {
   launchScopedApp as launchScoped,
   type ScopedAppId,
@@ -30,7 +31,7 @@ export function launchScopedApp(id: ScopedAppId): Promise<boolean> {
     log: (message) => console.log(`${LOG_PREFIX}: ${message}`),
     logError: (message) => console.error(`${LOG_PREFIX}: ${message}`),
     notifyFailure: (summary, body) => {
-      const icon = registry.resolve("settings-panel", "info-caution")
+      const icon = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "info-caution")
       notifier.post({
         app: "Launcher",
         summary,

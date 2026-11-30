@@ -1,4 +1,5 @@
 import { iconByStateKey } from "ags-platform/adapters/icon"
+import { BAR_ICON_SURFACE } from "../icon-provider"
 import { overlays } from "../../kit/overlay"
 import type { DescriptorSpec } from "../../kit/widget"
 import { createBluetoothReadModel } from "../../domains/bluetooth/astal"
@@ -42,7 +43,7 @@ export function createBluetoothWidget(): DescriptorSpec<BluetoothWidgetState> {
     // the shell's `createComputed`, so the class updates on open/close.
     read: () => ({ ...reading(), open: bluetoothPopupVisible() }),
     tooltip: () => "Bluetooth",
-    icon: iconByStateKey("bluetooth", (s: BluetoothWidgetState) =>
+    icon: iconByStateKey("bluetooth", BAR_ICON_SURFACE, (s: BluetoothWidgetState) =>
       bluetoothStateKey(s.powered),
     ),
     stateClass: (s) => (s.open ? "bluetooth-open" : null),

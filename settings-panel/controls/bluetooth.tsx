@@ -1,5 +1,6 @@
 import { createComputed } from "ags"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { CapabilityTile } from "../primitives"
 import {
   bluetoothDevices,
@@ -16,11 +17,11 @@ import { show } from "../state"
  */
 
 export function bluetoothIconOn(): string | null {
-  return registry.resolve("settings-panel", "bluetooth")
+  return resolveVariant("settings-panel", PANEL_ICON_SURFACE, "bluetooth")
 }
 
 export function bluetoothIconOff(): string | null {
-  return registry.resolve("settings-panel", "bluetooth-off")
+  return resolveVariant("settings-panel", PANEL_ICON_SURFACE, "bluetooth-off")
 }
 
 export function BluetoothTile() {

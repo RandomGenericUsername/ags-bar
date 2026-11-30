@@ -2,7 +2,8 @@ import { Accessor, For, createComputed, createEffect, createState } from "ags"
 import GLib from "gi://GLib?version=2.0"
 import { Gtk } from "ags/gtk4"
 import Pango from "gi://Pango?version=1.0"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import {
   bluetoothBusy,
   bluetoothDevices,
@@ -74,7 +75,7 @@ function Glyph({
   pixelSize: number
   cls?: string
 }) {
-  const src = registry.resolve("settings-panel", name)
+  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, name)
   return (
     <image
       class={cls ?? ""}
@@ -99,7 +100,7 @@ export function BluetoothSignalIcon({ rssi }: { rssi: Accessor<number> }) {
   const seen = createComputed(() => rssi() < 0)
   const src = createComputed(() =>
     seen()
-      ? registry.resolve("settings-panel", "bluetooth-signal-" + signalVariant(rssi()))
+      ? resolveVariant("settings-panel", PANEL_ICON_SURFACE, "bluetooth-signal-" + signalVariant(rssi()))
       : null,
   )
   return (
@@ -174,7 +175,7 @@ function BatteryStat({ battery }: { battery: Accessor<number> }) {
         $={(self: Gtk.Image) => {
           createEffect(() => {
             self.set_from_file(
-              registry.resolve("battery", batteryVariant(battery())) ?? "",
+              resolveVariant("battery", PANEL_ICON_SURFACE, batteryVariant(battery())) ?? "",
             )
           })
         }}

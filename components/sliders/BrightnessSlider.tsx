@@ -1,7 +1,8 @@
 import { Accessor, createEffect, createState, onCleanup } from "ags"
 import { execAsync } from "ags/process"
 import { interval } from "ags/time"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { BAR_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { LevelSlider } from "../primitives/LevelSlider"
 
 /**
@@ -72,8 +73,13 @@ export function BrightnessSlider({ visible }: { visible: Accessor<boolean> }) {
         <image
           class="settings-slider-icon"
           pixel_size={16}
+          // The settings panel is dark glass, but the `brightness` group
+          // publishes only its `wallpaper` drawing in corpus v1.1.x. Declaring
+          // the surface it actually has keeps today's glyph; the corpus must
+          // add `serves: [wallpaper, dark-glass]` before this can say
+          // PANEL_ICON_SURFACE (REQ-028 finding).
           $={(self) =>
-            self.set_from_file(registry.resolve("brightness", "default") ?? "")
+            self.set_from_file(resolveVariant("brightness", BAR_ICON_SURFACE, "default") ?? "")
           }
         />
       }

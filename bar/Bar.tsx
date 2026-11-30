@@ -22,8 +22,8 @@ import type { AudioPanelBinding } from "../audio/AudioPopup"
  * strictly (spine AD-15; task 2.2) — but leniently: `sanitizeLayout` skips an
  * unknown widget, drops a duplicate single-instance repeat, and strips unknown
  * params (declared defaults apply), warning per decision instead of failing.
- * A missing glyph blanks at resolve time (`resolveIcon` returns null and
- * `applyIconSource` clears the image). The bar therefore starts against a
+ * A missing glyph blanks at resolve time (`lib/icons.ts` `resolveIcon` returns
+ * null and `applyIconSource` clears the image). The bar therefore starts against a
  * deliberately broken layout; only provisioning refuses to install one.
  */
 export default function Bar(gdkmonitor: Gdk.Monitor, audio: AudioPanelBinding) {

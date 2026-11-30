@@ -2,7 +2,8 @@ import { Fragment, Accessor, createComputed, createEffect, createState, For } fr
 import GLib from "gi://GLib?version=2.0"
 import Pango from "gi://Pango?version=1.0"
 import { Gtk } from "ags/gtk4"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { wifiSignalIconKey } from "../../lib/wifi-signal"
 import { WifiSwitch } from "../primitives/WifiSwitch"
@@ -210,7 +211,7 @@ function getSignalIconKey(strength: number): string {
 
 function SignalIcon({ strength }: { strength: number }) {
   const key = getSignalIconKey(strength)
-  const src = registry.resolve("settings-panel", key)
+  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, key)
   // gnim's `JSX.Element` is `GObject.Object`, which has no `null` member, so a
   // function component may not RETURN null — a conditional child is fine, a
   // conditional whole element is not. The not-found case still renders nothing,
@@ -239,7 +240,7 @@ function formatRanAt(ranAt: number | null): string {
 }
 
 function SecurityRow() {
-  const src = registry.resolve("settings-panel", "info-caution")
+  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "info-caution")
   const isWeakSecurity = createComputed(() =>
     wifiNetworks().some((n) => n.connected && n.weakSecurity),
   )
@@ -431,7 +432,11 @@ export function WifiPasswordPrompt() {
           canFocus={false}
         ><image class="settings-eye-icon" pixel_size={16} $={(self) => {
           createEffect(() => {
-            const src = registry.resolve("settings-panel", revealed() ? "password-hide" : "password-show")
+            const src = resolveVariant(
+              "settings-panel",
+              PANEL_ICON_SURFACE,
+              revealed() ? "password-hide" : "password-show",
+            )
             if (src !== null) self.set_from_file(src)
           })
         }} /></button>

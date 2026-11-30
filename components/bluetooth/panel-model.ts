@@ -77,16 +77,17 @@ export function signalVariant(rssi: number): string {
 }
 
 /**
- * Battery level (BlueZ integer 0-100) → the panel's guard-exempt glyph
- * variant. Bucket boundaries mirror the bar's `getBatteryStateKey`
- * (`<25 / <50 / <75 / <100`): one threshold set serves both surfaces.
+ * Battery level (BlueZ integer 0-100) → the `battery` group's row name. Bucket
+ * boundaries mirror the bar's `getBatteryStateKey` (`<25 / <50 / <75 / <100`):
+ * one threshold set serves both surfaces, and the surface (`dark-glass` here)
+ * picks the ink, so the retired `system-*` rows are gone.
  */
 export function batteryVariant(level: number): string {
-  if (level < 25) return "system-battery-0"
-  if (level < 50) return "system-battery-25"
-  if (level < 75) return "system-battery-50"
-  if (level < 100) return "system-battery-75"
-  return "system-battery-100"
+  if (level < 25) return "battery-0"
+  if (level < 50) return "battery-25"
+  if (level < 75) return "battery-50"
+  if (level < 100) return "battery-75"
+  return "battery-100"
 }
 
 /**

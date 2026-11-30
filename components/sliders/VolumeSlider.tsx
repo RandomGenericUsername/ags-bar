@@ -1,6 +1,7 @@
 import Wp from "gi://AstalWp?version=0.1"
 import { createBinding, createComputed, createEffect } from "ags"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { LevelSlider } from "../primitives/LevelSlider"
 
 /**
@@ -63,7 +64,7 @@ function SpeakerGlyph() {
         pixel_size={17}
         $={(self) => {
           createEffect(() => {
-            self.set_from_file(registry.resolve("volume", "system-" + variant()) ?? "")
+            self.set_from_file(resolveVariant("volume", PANEL_ICON_SURFACE, variant()) ?? "")
           })
         }}
       />

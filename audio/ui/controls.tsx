@@ -2,7 +2,9 @@ import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib?version=2.0"
 import Pango from "gi://Pango?version=1.0"
 import { Accessor, createComputed, createEffect, createState, onCleanup } from "ags"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
+import type { IconSurface } from "ags-platform/ports/icon-source"
 import type { AudioAppRowView } from "../presentation/audio-panel-view-model"
 import { clampPositionUs, displayPositionUs } from "../presentation/display-clock"
 import type { PlayerCapabilities } from "../domain/audio-model"
@@ -18,8 +20,18 @@ import { transportZones, type TransportSurface } from "../presentation/transport
  * through the injected `AudioPanelBinding`.
  */
 
-export const icon = (group: string, variant: string): string =>
-  registry.resolve(group, variant) ?? ""
+/**
+ * One rendered glyph from `group`, on the sound surface. Every control in this
+ * module is drawn on the panel's dark glass (`alpha(@surface,.94)`), including
+ * the tray dropdown, so the surface is declared once here instead of per call.
+ * The bar's media strip is the one caller outside that surface: the glyph
+ * groups it uses publish only the dark-glass drawing — see `TransportRow`.
+ */
+export const icon = (
+  group: string,
+  variant: string,
+  surface: IconSurface = PANEL_ICON_SURFACE,
+): string => resolveVariant(group, surface, variant) ?? ""
 
 export function formatClock(us: number | null | undefined): string {
   if (us == null || !Number.isFinite(us) || us < 0) return "0:00"
@@ -405,6 +417,13 @@ export function TrackArtwork({
 /**
  * The one transport row. Capability-gated per player, so a live page hides
  * Previous/Next and both Shuffle/Loop exactly as the mock's VLC page does.
+ *
+ * The glyph groups (`media-controls`, `media-transport`,
+ * `media-transport-panel`) are published on `dark-glass` only, so the row
+ * resolves them on the panel surface even when the BAR strip renders it. That
+ * is the same unprefixed artifact the strip has always drawn; the corpus has
+ * to serve `wallpaper` for these groups before the strip can declare the bar
+ * surface (REQ-028 finding, dotfiles-assets).
  */
 export function TransportRow({
   row,

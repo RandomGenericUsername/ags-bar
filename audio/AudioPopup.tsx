@@ -75,7 +75,7 @@ function DeviceSelector({
   devices,
   onSelect,
   iconName,
-  fallbackVariant = "system-low",
+  fallbackVariant = "low",
   summary = false,
 }: {
   title: string
@@ -130,7 +130,7 @@ function OutputHero({ binding }: { binding: AudioPanelBinding }) {
   const volume = createComputed(() => output()?.volume ?? { level: 0, muted: false })
   const muted = createComputed(() => volume().muted)
   const percent = createComputed(() => asPercent(volume().level))
-  const muteIcon = createComputed(() => icon("volume", `system-${levelVariant(muted(), volume().level)}`))
+  const muteIcon = createComputed(() => icon("volume", levelVariant(muted(), volume().level)))
 
   return (
     <box class={createComputed(() => `audio-hero${muted() ? " is-output-muted" : ""}`)} orientation={VERTICAL}>
@@ -231,7 +231,7 @@ function PlayingEmpty() {
 
 function PlayingLevel({ row }: { row: Accessor<AudioAppRowView> }) {
   const volume = createComputed(() => row().volume)
-  const glyph = createComputed(() => icon("volume", `system-${levelVariant(volume().muted, volume().level)}`))
+  const glyph = createComputed(() => icon("volume", levelVariant(volume().muted, volume().level)))
   return (
     <button
       class="audio-playing-level"
@@ -374,7 +374,7 @@ function MixerRow({ row, binding }: { row: Accessor<AudioAppRowView>; binding: A
     if (!item.hasCurrentPlayer) return "Audio only"
     return [item.title, item.artist].filter(Boolean).join(" · ") || item.appName
   })
-  const muteIcon = createComputed(() => icon("volume", `system-${levelVariant(volume().muted, volume().level)}`))
+  const muteIcon = createComputed(() => icon("volume", levelVariant(volume().muted, volume().level)))
   const focused = createComputed(() => mixerFocusId() === row().id)
   const routeShort = createComputed(() => {
     const intent = row().routeIntent
@@ -528,7 +528,7 @@ function InputSection({ binding }: { binding: AudioPanelBinding }) {
           disabled={createComputed(() => !model().inputs.some((device) => device.available))}
           devices={createComputed(() => model().inputs)}
           iconName="microphone"
-          fallbackVariant="system-mic-on"
+          fallbackVariant="mic-on"
           summary
           onSelect={(id) => binding.actions.selectInput(id)}
         />
@@ -536,7 +536,7 @@ function InputSection({ binding }: { binding: AudioPanelBinding }) {
           <IconButton
             name={createComputed(() => `${name()} microphone ${volume().muted ? "muted" : "unmuted"}`)}
             tooltip={createComputed(() => (volume().muted ? "Unmute" : "Mute"))}
-            imagePath={createComputed(() => icon("microphone", volume().muted ? "system-mic-off" : "system-mic-on"))}
+            imagePath={createComputed(() => icon("microphone", volume().muted ? "mic-off" : "mic-on"))}
             onClicked={() => binding.actions.toggleInputMute()}
             active={createComputed(() => volume().muted)}
             disabled={createComputed(() => !available())}

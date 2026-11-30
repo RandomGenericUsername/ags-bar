@@ -108,11 +108,11 @@ test("signal and battery variants use the shared contract thresholds", () => {
   assert.equal(signalVariant(-71), "medium")
   assert.equal(signalVariant(-80), "medium")
   assert.equal(signalVariant(-81), "low")
-  assert.equal(batteryVariant(24), "system-battery-0")
-  assert.equal(batteryVariant(25), "system-battery-25")
-  assert.equal(batteryVariant(74), "system-battery-50")
-  assert.equal(batteryVariant(99), "system-battery-75")
-  assert.equal(batteryVariant(100), "system-battery-100")
+  assert.equal(batteryVariant(24), "battery-0")
+  assert.equal(batteryVariant(25), "battery-25")
+  assert.equal(batteryVariant(74), "battery-50")
+  assert.equal(batteryVariant(99), "battery-75")
+  assert.equal(batteryVariant(100), "battery-100")
 })
 
 test("battery is shown only while connected; a stale idle reading is hidden", () => {

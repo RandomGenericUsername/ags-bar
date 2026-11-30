@@ -105,9 +105,12 @@ AD-37: installed tags are immutable; writable state lives under XDG.
   `$XDG_STATE_HOME/dotfiles/current/colors.gtk.css`, surfaced at
   `$XDG_CONFIG_HOME/ags/colors.css`. The engine's `barPalettePointer` contract
   verifies the link target at install time; the app never writes it.
-- **`icons.json`** — the bar's icon artifact. It is produced from the pinned
-  `dotfiles-assets` tuple; provisioning verifies **byte equality** and never
-  authors a second copy. Treat it as generated, not hand-authored.
+- **Icons** — the bar READS the consumer manifest the runtime emits at
+  `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` (`schemaVersion: 2`), so
+  a newly rendered variant is visible to the app without rebuilding it. The
+  repo `icons.json` is the pinned platform's artifact **byte for byte**
+  (provisioning verifies it) and is the startup fallback while no manifest has
+  been emitted yet. Treat it as generated, not hand-authored.
 - **`audio/audio-panel.css`** — deployed into the config dir and applied from
   `$XDG_CONFIG_HOME/ags/audio/audio-panel.css` at runtime.
 - **`current/appearance/ags.css` / `tokens.json`** — runtime-owned
@@ -350,12 +353,12 @@ Full acceptance lives in `tickets/OPS-001-cutover-state-migration/ticket.md`.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.2.0` / `contracts` `v0.12.0` /
+The program tuple is `ags-platform` `v1.4.0` / `contracts` `v0.12.0` /
 `dotfiles-assets` `v0.12.0` / `dotfiles-runtime` `v1.0.0`. Those tags are
 local-only in this run; the local gates use a gitignored symlink under `.dev/`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.2.0   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.4.0   # or use AGS_PLATFORM_DEV
 ln -s ../../../contracts .dev/contracts/v0.12.0        # or use CONTRACTS_ROOT
 make test          # pure unit + validation suites + symbol check (Node only)
 make conformance   # manifest + restart/no-handler + install-time docs + template gate

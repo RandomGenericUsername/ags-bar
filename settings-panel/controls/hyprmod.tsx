@@ -1,4 +1,5 @@
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { close } from "../state"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 
@@ -25,7 +26,7 @@ export function HyprmodTile() {
           pixel_size={28}
           class="settings-mini-icon"
           $={(self) =>
-            self.set_from_file(registry.resolve("settings-panel", "hyprmod") ?? "")
+            self.set_from_file(resolveVariant("settings-panel", PANEL_ICON_SURFACE, "hyprmod") ?? "")
           }
         />
         <label class="settings-mini-title" label="Hyprmod" />

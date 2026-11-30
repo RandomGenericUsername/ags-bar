@@ -9,7 +9,8 @@ import {
   subscribe,
   watchProperties,
 } from "./nm-client"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../bar/icon-provider"
+import { resolveVariant } from "../lib/icons"
 import { notifier } from "ags-platform/adapters/notifier"
 
 /**
@@ -728,7 +729,7 @@ export function postBluetoothNotification(
   // reports a failure, so it wears the failure tint, not the radio's glyph.
   // Same group the rows resolve; a missing render yields the fallback tile,
   // never a crash.
-  const icon = registry.resolve("settings-panel", "info-caution")
+  const icon = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "info-caution")
   notifier.post({
     app: "Bluetooth",
     summary,

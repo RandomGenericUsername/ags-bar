@@ -73,8 +73,17 @@ AD-37: installed tags are immutable and writable state lives under XDG.
   verifies the link target at install time; the app only reapplies it through
   the Appearance plane. Never replace it with a palette copy, and never write
   it from the app.
-- `icons.json` is a build/install artifact produced from the pinned
-  `dotfiles-assets` tuple. Provisioning verifies it; no second producer.
+- **Icons.** The icon SOURCE is the runtime-emitted consumer manifest
+  `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` (`schemaVersion: 2`),
+  loaded through the platform's pure seam (`readIconManifest`/`readIconGroup`)
+  in `lib/icons.ts`, with the platform's bundled `registryProvider` as the
+  startup fallback (fresh install / pre-converge: degrade, never crash). Every
+  call site names `(group, surface)` — `wallpaper` on the bar, `dark-glass` in
+  the panels — and a state key resolves through `bar_mappings.states`
+  unchanged. No `system-*` rows and no variant-name string surgery.
+- The repo `icons.json` stays a build/install artifact: it is the pinned
+  platform's `icons.json` **byte for byte** (AD-37). Provisioning verifies it;
+  no second producer, and the app never writes it.
 - `audio/audio-panel.css` is deployed into the config dir; `app.tsx` applies it
   from `$XDG_CONFIG_HOME/ags/audio/audio-panel.css`, not from the tag.
 - `wifi-speedtest.json` at the repo root is a legacy **seed default** owned by
@@ -122,7 +131,7 @@ no self-hosted runner and no CI secret dependency.
 - `make bundle` — LOCAL: `ags bundle app.tsx build/ags-bar.js`.
 - `make gates` — all of the above.
 
-The program tuple is `ags-platform` v1.2.0 / `contracts` v0.12.0, local-only in
+The program tuple is `ags-platform` v1.4.0 / `contracts` v0.12.0, local-only in
 this run. `.dev/` is gitignored; never commit a fetched platform,
 `node_modules/`, `@girs/`, generated `tsconfig.json` or bundle output.
 

@@ -48,16 +48,17 @@ export type IssueCode =
  * The icons artifact schema version the bar understands (spine AD-16; task
  * 2.3).
  *
- * SINGLE-OWNER WARNING: the producer stamps
- * `compositor_configs_icon_manifest_schema_version`
- * (`src/provisioning/ansible/roles/compositor_configs/vars/main.yml`); this
- * const is the CONSUMER mirror for the lenient runtime path only. The strict
- * install gate does NOT read this const — provisioning passes its owned var
- * explicitly via the CLI's `--expect-schema-version`, so a stale deployed
- * artifact fails against the current expectation. Bump both together when the
- * manifest shape changes.
+ * SINGLE-OWNER WARNING: the producer is `dotfiles-runtime`, which stamps the
+ * corpus's `schema_major` into the manifest it emits beside the rendered SVGs
+ * (`current/icons/icons.json`); `dotfiles-assets v1.1.x` is schema_major 2.
+ * This const is the CONSUMER mirror for the lenient runtime path only. A strict
+ * caller may pass its own expectation via the CLI's `--expect-schema-version`,
+ * so a stale deployed artifact is reported against that expectation. The
+ * platform's own gate (`readIconManifest`) is authoritative and REJECTS a
+ * `schema_major 1` manifest outright; this mirror only warns (degrade, never
+ * crash). Bump it with the corpus.
  */
-export const EXPECTED_SCHEMA_VERSION = 1
+export const EXPECTED_SCHEMA_VERSION = 2
 
 export interface BarIssue {
   readonly severity: "error" | "warning"
@@ -292,12 +293,12 @@ export interface SanitizedLayout {
  * the input.
  *
  * Missing glyphs are NOT handled here: the icon side degrades at resolve
- * time, in the kit's `resolveIcon` (`ags-platform/adapters/icon` returns null
- * for an unresolvable key and `applyIconSource` blanks the image) — pinned by
- * `tests/ts/icon-state-keys.test.ts`. Importing `icons.json` into the bar a
- * second time to run `validateIcons` at startup would duplicate the artifact
- * the platform already bundles, so the bar enforces the layout rules here
- * and the icon rule at resolve time.
+ * time, in `lib/icons.ts` `resolveIcon` (the platform chain returns null for an
+ * unresolvable `(group, surface, state key)` and `applyIconSource` blanks the
+ * image) — pinned by `tests/ts/icon-state-keys.test.ts`. The runtime-emitted
+ * manifest is already gated at load, so the bar enforces the layout rules here
+ * and the icon rule at resolve time rather than validating the artifact twice
+ * at startup.
  *
  * PURE: no GJS, no logging — warnings are returned and the caller (`Bar.tsx`)
  * reports them. Tolerant of a mistyped input: a missing `sections` table

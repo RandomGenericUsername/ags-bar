@@ -115,10 +115,10 @@ test("an unversioned icons artifact warns on stderr but still exits 0", () => {
 test("--expect-schema-version pins the gate: a stale expectation fails the warning", () => {
   const dir = scratchDir()
   const layout = writeJson(dir, "bar.json", { sections: { center: [{ id: "clock" }] } })
-  const pinned = runCli(["--icons", REAL_ICONS, "--layout", layout, "--expect-schema-version", "1"])
+  const pinned = runCli(["--icons", REAL_ICONS, "--layout", layout, "--expect-schema-version", "2"])
   assert.equal(pinned.code, 0)
   assert.equal(pinned.stderr, "")
-  const stale = runCli(["--icons", REAL_ICONS, "--layout", layout, "--expect-schema-version", "2"])
+  const stale = runCli(["--icons", REAL_ICONS, "--layout", layout, "--expect-schema-version", "3"])
   assert.equal(stale.code, 0)
   assert.match(stale.stderr, /unknown-schema-version/)
 })

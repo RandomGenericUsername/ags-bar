@@ -1,4 +1,5 @@
 import { iconByStateKey } from "ags-platform/adapters/icon"
+import { BAR_ICON_SURFACE } from "../icon-provider"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { overlays } from "../../kit/overlay"
 import type { DescriptorSpec } from "../../kit/widget"
@@ -36,6 +37,7 @@ const NO_PERCENTAGE = "—"
  */
 const batteryIcon = iconByStateKey(
   "battery",
+  BAR_ICON_SURFACE,
   (s: BatteryReading) => batteryStateKey(s.percentage, s.charging),
 )
 

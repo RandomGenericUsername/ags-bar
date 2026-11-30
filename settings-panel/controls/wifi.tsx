@@ -1,5 +1,6 @@
 import { Accessor, createComputed } from "ags"
-import { registry } from "ags-platform/adapters/icon-registry"
+import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { resolveVariant } from "../../lib/icons"
 import { wifiSignalIconKey } from "../../lib/wifi-signal"
 import { CapabilityTile } from "../primitives"
 import {
@@ -17,11 +18,11 @@ import { show } from "../state"
  */
 
 export function wifiIconOn(): string | null {
-  return registry.resolve("settings-panel", "wifi")
+  return resolveVariant("settings-panel", PANEL_ICON_SURFACE, "wifi")
 }
 
 export function wifiIconOff(): string | null {
-  return registry.resolve("settings-panel", "wifi-off")
+  return resolveVariant("settings-panel", PANEL_ICON_SURFACE, "wifi-off")
 }
 
 /**
@@ -37,11 +38,11 @@ export const wifiSignalIcon: Accessor<string | null> = createComputed(() => {
   const active = wifiNetworks().find((network) => network.connected)
   if (active && active.strength > 0) {
     return (
-      registry.resolve("settings-panel", wifiSignalIconKey(active.strength)) ??
-      registry.resolve("settings-panel", "wifi")
+      resolveVariant("settings-panel", PANEL_ICON_SURFACE, wifiSignalIconKey(active.strength)) ??
+      resolveVariant("settings-panel", PANEL_ICON_SURFACE, "wifi")
     )
   }
-  return registry.resolve("settings-panel", "wifi")
+  return resolveVariant("settings-panel", PANEL_ICON_SURFACE, "wifi")
 })
 
 export function WifiTile() {

@@ -4,7 +4,7 @@ import { For, createComputed, createEffect } from "ags"
 import type { Accessor } from "ags"
 import type { BarWidgetSpec } from "./shapes"
 import type * as Shapes from "./shapes"
-import { resolveIcon } from "ags-platform/adapters/icon"
+import { resolveIcon } from "../lib/icons"
 import type { IconSource } from "ags-platform/ports/icon-source"
 
 /**

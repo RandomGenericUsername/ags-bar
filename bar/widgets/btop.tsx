@@ -1,5 +1,6 @@
 import type { BarWidgetSpec } from "../../kit/widget"
 import { iconByVariant } from "ags-platform/adapters/icon"
+import { BAR_ICON_SURFACE } from "../icon-provider"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 
 /**
@@ -14,7 +15,7 @@ export const btopWidget: BarWidgetSpec<undefined> = {
   id: "btop",
   read: () => undefined,
   class: "btop-widget",
-  icon: iconByVariant("btop", () => "btop"),
+  icon: iconByVariant("btop", BAR_ICON_SURFACE, () => "btop"),
   tooltip: () => "System monitor (btop)",
   primary: () => {
     void launchScopedApp("system-monitor")
