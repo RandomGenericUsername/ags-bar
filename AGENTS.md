@@ -57,6 +57,17 @@ mode=restart  holdsUnsavedState=false
   renderer or a widget registry. The three app-content rows (media strip, SNI
   tray, recording slot) and the mic live dot stay in the rich/foreign shell;
   `APP_CONTENT_IDS` declares that partition and the kit-usage test pins it.
+- **Panels are the same kit, from ONE table.** `bar/layout-table.ts` owns
+  `PANEL_TABLE` (every panel/popup the bar can open: trigger `nodeId`, open-state
+  key, parent, width, visibility, header, sections/controls/slots, footer) and
+  `PANEL_LAYOUT_TABLE` (the settings main-view rows it projects into it).
+  `buildDescriptor`/`buildKitDescriptor` emit `panels` + `state` from it; the
+  live settings stack, subview header, battery popup and in-panel popovers
+  render through `ags-platform/kit/desktop/panels` with app handlers. Do not
+  re-add a per-panel frame/header/row/slider implementation or a second panel
+  list: extend the table and the kit. Domain content the kit does not model
+  (signal ladders, connect/pair rows, password entry, speed-test grid, battery
+  mode rail, transport/mixer) stays app-owned.
 - **Layout tokens are TSX-owned and app-namespaced.** A skin is palette/ink +
   paint + rhythm and carries no structure or variant. Widgets read
   `layout.ags.*` tokens through `appearance.value(path, fallback)`; the settings
@@ -145,7 +156,7 @@ no self-hosted runner and no CI secret dependency.
 - `make bundle` — LOCAL: `ags bundle app.tsx build/ags-bar.js`.
 - `make gates` — all of the above.
 
-The program tuple is `ags-platform` v1.5.0 (desktop kit) / `contracts` v0.12.0, local-only in
+The program tuple is `ags-platform` v1.6.0 (desktop kit + panels) / `contracts` v0.12.0, local-only in
 this run. `.dev/` is gitignored; never commit a fetched platform,
 `node_modules/`, `@girs/`, generated `tsconfig.json` or bundle output.
 

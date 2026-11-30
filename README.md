@@ -97,9 +97,9 @@ Every overlay registered in `overlays.ts` is closed by `popup-close` through
 `overlays.closeAll()`/the existing close list. Unknown requests answer
 `unknown request: <argv>` exactly as before.
 
-### Rendering (shared desktop kit, REQ-030)
+### Rendering (shared desktop kit, REQ-030/REQ-031)
 
-Bar items are presentational kit components from `ags-platform` v1.5.0, not app
+Bar items are presentational kit components from `ags-platform` v1.6.0, not app
 widgets. `bar/desktop.tsx` maps each `BAR_LAYOUT_TABLE` row to
 `WorkspaceIndicator` / `Clock` / `IconSlot` / `PanelOpener` and mounts it through
 the kit's one host adapter (`DesktopNodeView`); `bar/bindings.ts` + `bar/widgets/
@@ -111,6 +111,20 @@ foreign renderer. Right-click/wheel dispatch through one pointer bridge keyed on
 the `bar-item-<id>` class the adapter tags on each kit item. Do not re-add a
 per-item button/image/label implementation: extend the kit, or add an app-only
 content renderer.
+
+The bar's PANELS are the same rule (REQ-031). `bar/layout-table.ts` owns ONE
+panel inventory (`PANEL_TABLE`): every settings page and popup the bar can open,
+with its trigger `nodeId`, open-state key, parent, width, visibility, header,
+sections/rows/controls/slots and footer. The settings main view's rows are the
+existing `PANEL_LAYOUT_TABLE`, not a second list. `buildDescriptor` and
+`buildKitDescriptor` emit `panels` + `state` from that table for the workbench;
+the bar renders the settings main stack, the subview header, the battery popup
+and the two in-panel popovers through the kit's
+`PanelFrame`/`PanelHeader`/`PanelSection`/`CapabilityTile`/row/control
+components with live handlers and accessors. The bar keeps only data/IPC plus
+the domain content the kit deliberately does not model (signal ladders, network
+/device rows with connect/pair actions, the password prompt, the speed-test
+grid, the battery mode rail and the sound panel's transport/mixer widgets).
 
 ### Install-time concerns (not repo state)
 
@@ -140,9 +154,12 @@ AD-37: installed tags are immutable; writable state lives under XDG.
   for provisioning. It is **not** user state and never a read/write target; the
   service state lives under `$XDG_STATE_HOME/ags/`. See the cutover section.
 - **`$XDG_STATE_HOME/ags/bar-layout.json`** — the bar's emitted layout
-  descriptor for the Icon Workbench (REQ-029). It is app-emitted state (atomic
-  write) from the single `bar/layout-table.ts` the bar renders from, not a
-  layout override; the workbench consumes it because apps do not import apps.
+  descriptor for the Icon Workbench (REQ-029/REQ-031). It is app-emitted state
+  (atomic write) from the single `bar/layout-table.ts` the bar renders from, not
+  a layout override; the workbench consumes it because apps do not import apps.
+  Since REQ-031 it also carries `panels` (the whole panel inventory, in the
+  platform's `DesktopPanelDefinition` shape) and `state` (the open/visibility
+  snapshot its conditions resolve against).
 
 ## Design contract
 
@@ -372,12 +389,12 @@ Full acceptance lives in `tickets/OPS-001-cutover-state-migration/ticket.md`.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.5.0` / `contracts` `v0.12.0` /
+The program tuple is `ags-platform` `v1.6.0` / `contracts` `v0.12.0` /
 `dotfiles-assets` `v0.12.0` / `dotfiles-runtime` `v1.0.0`. Those tags are
 local-only in this run; the local gates use a gitignored symlink under `.dev/`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.5.0   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.6.0   # or use AGS_PLATFORM_DEV
 ln -s ../../../contracts .dev/contracts/v0.12.0        # or use CONTRACTS_ROOT
 make test          # pure unit + validation suites + symbol check (Node only)
 make conformance   # manifest + restart/no-handler + install-time docs + template gate

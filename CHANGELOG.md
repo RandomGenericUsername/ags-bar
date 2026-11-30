@@ -1,3 +1,40 @@
+## v0.6.43 — 2026-11-30
+
+- Render the bar's panels from the shared desktop kit (`ags-platform v1.6.0`,
+  REQ-031), exactly like the bar items. `bar/layout-table.ts` now owns ONE panel
+  inventory (`PANEL_TABLE`): every settings page and popup the bar can open,
+  with its trigger `nodeId`, open-state key, parent, width, visibility, header,
+  sections/rows/controls/slots and footer. The settings main view's rows are
+  the existing `PANEL_LAYOUT_TABLE` projected into it — no second list.
+- `buildDescriptor` (workbench JSON) and `buildKitDescriptor` (platform
+  descriptor) both emit `panels` + `state` from that table. The descriptor
+  validates, round-trips through JSON, and the workbench can render all ten
+  panels inert through `renderDesktopPanels`.
+- The settings main stack, the settings subview header, the battery popup and
+  the two in-panel popovers (sound settings, speed-test settings) now render
+  through the kit's `PanelFrame`/`PanelHeader`/`PanelSection`/`CapabilityTile`/
+  `Hero`/`SectionHeader`/`Divider`/`SegmentedControl`/`FooterRow`/`SliderControl`/
+  `SwitchRow`/`SwitchControl` components with the bar's live accessors and
+  handlers. The bar keeps data/IPC plus the domain content the kit does not
+  model (signal ladders, connect/pair rows, password entry, speed-test result
+  grid, battery mode rail, sound-panel transport/mixer).
+- Deleted the duplicated presentational code: `settings-panel/primitives.tsx`,
+  `settings-panel/controls/*`, `components/primitives/{IconToggle,LevelSlider,
+  WifiSwitch}.tsx`, `components/sliders/*`, the battery popup's header/hero/
+  variant/footer markup and the two popover bodies' bespoke rows. Brightness
+  and the Sound slider are now data-only modules (`settings-panel/brightness.ts`,
+  `settings-panel/volume.ts`) rendered by the kit's one slider.
+- `style.css` drops 43 panel declarations the kit stylesheet now owns
+  (identical rules only: card/tile/mini/switch/detail/section-label/divider/
+  chip/battery-hero/variant/head/empty chrome).
+- `tests/ts/panel-inventory.test.ts` is the no-duplication proof: table ==
+  descriptor == kit render, every trigger resolves, the settings stack is the
+  row table, conditionals resolve against `state`, and the live adapters import
+  the kit with no local panel chrome markup or retired copies.
+- Pin: `ags-platform v1.6.0` (Makefile/CI/test assertions). No composition pin
+  edited; `apps.yaml` still names the bar at `v0.6.42` and the program tuple
+  still names `ags-platform v1.5.0` (reported in the ticket).
+
 ## v0.6.42 — 2026-11-30
 
 - Render the bar from the shared desktop kit (`ags-platform v1.5.0`, REQ-030).
