@@ -2,7 +2,7 @@
 id: BUG-001
 title: "Brightness and media glyphs name the wrong icon surface at two call sites"
 kind: bug
-status: in-progress
+status: done
 lane: direct
 severity: medium
 links:
@@ -86,16 +86,62 @@ media-transport-panel wallpaper 2 [...]@wallpaper.svg                    dark-gl
 
 ## Acceptance
 
-- [ ] `BrightnessSlider` resolves `brightness` on `PANEL_ICON_SURFACE`.
-- [ ] `TransportRow` derives its icon surface from the container
+- [x] `BrightnessSlider` resolves `brightness` on `PANEL_ICON_SURFACE`.
+- [x] `TransportRow` derives its icon surface from the container
       (`transportIconSurface(surface)`): strip -> `wallpaper`, panel/tray ->
       `dark-glass`; all four media glyph groups pass it explicitly.
-- [ ] Unit test pins the container -> surface map (total over `TransportSurface`).
-- [ ] Source gate pins both call sites (no regression to the wrong surface).
-- [ ] Manifest test: the call-site surfaces resolve on a corpus that serves both
+- [x] Unit test pins the container -> surface map (total over `TransportSurface`).
+- [x] Source gate pins both call sites (no regression to the wrong surface).
+- [x] Manifest test: the call-site surfaces resolve on a corpus that serves both
       surfaces (synthetic projection mirroring `dotfiles-assets v1.2.0`).
-- [ ] `make gates` green; annotated tag `v0.6.39`; `v0.6.38` never moved.
+- [x] `make gates` green; annotated tag `v0.6.39`; `v0.6.38` never moved.
 
 ## Fix notes
 
-<!-- filled in at close -->
+| Site | Before | After |
+| --- | --- | --- |
+| `components/sliders/BrightnessSlider.tsx` (slider leading glyph) | `resolveVariant("brightness", BAR_ICON_SURFACE, …)` -> `wallpaper` | `resolveVariant("brightness", PANEL_ICON_SURFACE, …)` -> `dark-glass` |
+| `audio/ui/controls.tsx` `TransportRow` (media glyphs) | `icon(group, variant)` -> helper default `dark-glass` | `icon(group, variant, glyphSurface)` where `glyphSurface = transportIconSurface(surface)` |
+
+The surface is threaded, not hardcoded: `audio/presentation/transport-zones.ts`
+exports `TRANSPORT_ICON_SURFACE` / `transportIconSurface(surface)` next to the
+slot geometry, so the container (`TransportSurface`) is the only input and a
+caller cannot pair a container with the wrong surface. `AudioPopup` (`panel`)
+and `TrayPopup` (`tray`) keep `dark-glass`; `bar/widgets/media.tsx` (`strip`)
+gets `wallpaper` without any change at its call site.
+
+`app-icons` (the strip's fallback artwork glyph) is unaffected: it is a
+single-surface multicolor group with no ink mapping and no surface-suffixed
+artifact name, so its `dark-glass` declaration neither blanks nor tints on the
+strip.
+
+## Gates
+
+`make gates` in `.worktrees/BUG-001/` (platform `v1.4.0`, contracts `v0.12.0`),
+exit 0:
+
+| Gate | Evidence |
+| --- | --- |
+| `make test` (pure ts) | 230 tests, 230 pass |
+| `make test` (validation) | 47 tests, 47 pass |
+| `make test` (symbol check) | `SYMBOL CHECK OK` |
+| `make test` (test tsc) | 0 type errors in the pure-module test program |
+| `make conformance` | 14 tests, 14 pass |
+| `make drift` | `all checks passed` |
+| `make bundle` | `build/ags-bar.js` 3,617,444 bytes |
+| `make typecheck` | 0 errors in the ags-bar tree (29 tolerated third-party, 0 platform) |
+
+Bundle evidence (decoded payload): `TRANSPORT_ICON_SURFACE = Object.freeze({
+panel: "dark-glass", tray: "dark-glass", strip: "wallpaper" })`,
+`transportIconSurface` present, `glyphSurface` at 6 sites (declaration + five
+glyph calls), and the slider reads
+`resolveVariant("brightness", PANEL_ICON_SURFACE, "default")`.
+
+Corpus evidence: `dotfiles-runtime`'s `IconCorpus` over `dotfiles-assets
+v1.2.0` publishes 168 per-surface artifacts, including
+`brightness@dark-glass.svg` and `media-{controls,transport,transport-panel}-*@wallpaper.svg`.
+The committed `icons.json` is still the `ags-platform v1.4.0` artifact
+(unchanged here, AD-37); the platform bundle needs a re-render from the v1.2.0
+corpus before the pre-converge fallback serves the new surfaces. Reported, not
+patched (composition/platform pin).
+

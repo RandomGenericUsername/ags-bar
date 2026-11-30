@@ -1,3 +1,26 @@
+## v0.6.39 — 2026-11-29
+
+- Brightness glyph on the dark-glass panel (BUG-001). The settings panel's
+  brightness slider declared the `brightness` group's `wallpaper` default
+  while it paints on `.settings-surface` (`alpha(@surface,.94)`); it now names
+  `dark-glass`. `dotfiles-assets v1.2.0` serves both surfaces for the group, so
+  the panel gets its own surface ink instead of the bar's.
+- Media strip glyphs on the wallpaper (BUG-001). `TransportRow` resolved
+  `media-controls` / `media-transport` / `media-transport-panel` on the
+  `icon()` default (`dark-glass`) even when the bar strip rendered it. The row
+  now derives its icon surface from the container
+  (`transportIconSurface(surface)`): strip -> `wallpaper`, panel/tray ->
+  `dark-glass`; all five glyph calls name it explicitly.
+- Pinned by `tests/ts/transport-zones.test.ts` (the container -> surface map is
+  total; the strip never inherits the panel default) and
+  `tests/ts/icon-surface-migration.test.ts` (call-site source gate plus
+  artifact resolution against a corpus that serves both surfaces).
+- Dependency (reported, not patched here): the committed `icons.json` is still
+  the `ags-platform v1.4.0` artifact, which declares one surface for these
+  groups. The runtime-emitted manifest from `dotfiles-assets v1.2.0` is the live
+  source; a platform artifact refresh keeps the pre-converge fallback in step
+  with the call sites.
+
 ## v0.6.38 — 2026-11-29
 
 - Surface-aware icons (REQ-149 slice 7.1; `ags-platform v1.4.0`,
