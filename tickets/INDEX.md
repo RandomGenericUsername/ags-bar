@@ -23,7 +23,7 @@
 
 ## Bugs
 
-(none)
+- [BUG-001-wrong-icon-surface-call-sites/ticket.md](./BUG-001-wrong-icon-surface-call-sites/ticket.md) — Brightness and media glyphs name the wrong icon surface | `in-progress` | worktree: `.worktrees/BUG-001/` | branch: `ticket/BUG-001-wrong-icon-surface-call-sites`
 
 ## Ops tasks
 
