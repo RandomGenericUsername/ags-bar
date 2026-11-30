@@ -102,6 +102,12 @@ AD-37: installed tags are immutable and writable state lives under XDG.
   (pure `domain.ts`, `port.ts`, GLib `glib-store.ts`, save-on-change
   `state.ts`); the setting applies live even though appearance is
   restart-mode. Never write `clipboard/config.json` from the bar.
+- `$XDG_STATE_HOME/ags/bar-layout.json` is the bar's **layout descriptor** for
+  the Icon Workbench (REQ-029), not user config and not a layout override. It
+  is emitted at startup from `bar/layout-table.ts` (the same table the bar
+  renders from) and refreshed as readings move; the write is atomic
+  (`bar/descriptor-write.ts`: mkdir → sibling temp → rename). The workbench
+  reads it because apps may not import apps.
 
 ## 4. Ticket flow
 

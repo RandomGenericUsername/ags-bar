@@ -1,3 +1,27 @@
+## v0.6.41 — 2026-11-30
+
+- Bar layout descriptor for the Icon Workbench (REQ-029). Apps may not depend on
+  apps, so the bar declares its REAL layout as DATA at
+  `$XDG_STATE_HOME/ags/bar-layout.json` (`version: 1`) for the workbench to
+  consume.
+- ONE table: `bar/layout-table.ts` owns placement, the icon `(group, surface)`
+  address, icon sizes, conditional rules and current state keys.
+  `bar/layout.default.ts` derives `DEFAULT_LAYOUT` from it, and every widget
+  takes its icon ref and pixel size from the same rows — the rendered bar and
+  the descriptor cannot drift into two lists.
+- The descriptor is the "as-is now" view: real order (workspaces; clock;
+  media strip, tray, recording, audio, mic, battery, bluetooth, network, btop,
+  thunderbird, settings panel-opener, power menu), conditional widgets present
+  only while shown, current clock text and current icon state keys.
+- The panel section is the real settings-panel MainView order and groups:
+  Wi-Fi, Bluetooth, Hyprmod, Display, Sound (dark-glass, 20px row glyphs).
+- Atomic write: mkdir → sibling temp → rename, refreshed on change with a
+  one-minute clock heartbeat. A write failure logs and leaves the previous
+  document untouched; it never takes the bar down.
+- Tests: wire shape, one-table derivation/order, conditional rules, current
+  state keys, real panel rows, atomic-write order/cleanup. No bar runtime look,
+  order or gesture changed.
+
 ## v0.6.40 — 2026-11-29
 
 - Distribution refresh (`ags-platform v1.4.1`, AD-37). `icons.json` is now the

@@ -124,6 +124,10 @@ AD-37: installed tags are immutable; writable state lives under XDG.
 - **`wifi-speedtest.json`** — a legacy **seed default** tracked at the repo root
   for provisioning. It is **not** user state and never a read/write target; the
   service state lives under `$XDG_STATE_HOME/ags/`. See the cutover section.
+- **`$XDG_STATE_HOME/ags/bar-layout.json`** — the bar's emitted layout
+  descriptor for the Icon Workbench (REQ-029). It is app-emitted state (atomic
+  write) from the single `bar/layout-table.ts` the bar renders from, not a
+  layout override; the workbench consumes it because apps do not import apps.
 
 ## Design contract
 
