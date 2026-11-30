@@ -270,17 +270,13 @@ test("the media transport row resolves its glyphs on the container surface", () 
   )
 })
 
-test("the fixed call sites resolve once the corpus serves both surfaces", () => {
-  // The committed artifact is the pinned `ags-platform v1.4.0` manifest (AD-37),
-  // which still declares one surface for these groups; `dotfiles-assets v1.2.0`
-  // widens them (REQ-151). Project that declaration onto the committed manifest
-  // so the bar's ADDRESS is pinned elsewhere from which fallback ships.
-  const widened = structuredClone(manifest) as Record<string, Record<string, unknown>>
-  for (const name of ["brightness", "media-controls", "media-transport", "media-transport-panel"]) {
-    assert.ok(widened[name] !== undefined, `${name} is a manifest group`)
-    widened[name] = { ...widened[name], serves: ["wallpaper", "dark-glass"] }
-  }
-  const provider = createManifestIconProvider(widened, { dir: "/icons", exists: () => true })
+test("the fixed call sites resolve against the committed artifact", () => {
+  // The committed artifact is the pinned `ags-platform v1.4.1` manifest (AD-37),
+  // whose bundled `icons.json` is regenerated from `dotfiles-assets v1.2.0`:
+  // `brightness` and the media groups serve both surfaces, so the pre-converge
+  // fallback the installer ships resolves the BUG-001 call sites by itself.
+  // A regression back to a single-surface artifact fails here.
+  const provider = createManifestIconProvider(manifest, { dir: "/icons", exists: () => true })
 
   const cases: Array<[string, IconSurface, string, string]> = [
     // The brightness slider paints on the dark-glass settings panel.

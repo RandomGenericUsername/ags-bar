@@ -15,7 +15,7 @@
 // DEGRADE, NEVER CRASH. A fresh install converges before the bar starts, but a
 // state dir with no emitted manifest yet (or an unreadable one) falls back to
 // the platform's bundled `registryProvider`, which is the pillar's same
-// generated artifact (`ags-platform v1.4.0`). That keeps today's rendering
+// generated artifact (`ags-platform v1.4.1`). That keeps today's rendering
 // instead of blanking every glyph; the fallback is announced once.
 //
 // The bar is restart-mode (AGENTS.md §2), so the manifest is read once at
