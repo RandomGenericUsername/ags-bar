@@ -49,6 +49,14 @@ mode=restart  holdsUnsavedState=false
   structural only and the selected skin paints it through the app-owned
   `dotfiles-assets` target (`ags.gtk.css.j2`, REQ-028); with no composed
   appearance it has no chrome.
+- **Presentation is the platform desktop kit.** Every bar ITEM renders from
+  `ags-platform/kit/desktop` (`WorkspaceIndicator`/`Clock`/`IconSlot`/
+  `PanelOpener`, mounted by `DesktopNodeView`); `bar/desktop.tsx` is the only
+  table→kit mapping and `bar/bindings.ts` + `bar/widgets/*` hold data/IPC only.
+  Do not re-add a per-item button/image/label implementation, a descriptor
+  renderer or a widget registry. The three app-content rows (media strip, SNI
+  tray, recording slot) and the mic live dot stay in the rich/foreign shell;
+  `APP_CONTENT_IDS` declares that partition and the kit-usage test pins it.
 - **Layout tokens are TSX-owned and app-namespaced.** A skin is palette/ink +
   paint + rhythm and carries no structure or variant. Widgets read
   `layout.ags.*` tokens through `appearance.value(path, fallback)`; the settings
@@ -137,7 +145,7 @@ no self-hosted runner and no CI secret dependency.
 - `make bundle` — LOCAL: `ags bundle app.tsx build/ags-bar.js`.
 - `make gates` — all of the above.
 
-The program tuple is `ags-platform` v1.4.1 / `contracts` v0.12.0, local-only in
+The program tuple is `ags-platform` v1.5.0 (desktop kit) / `contracts` v0.12.0, local-only in
 this run. `.dev/` is gitignored; never commit a fetched platform,
 `node_modules/`, `@girs/`, generated `tsconfig.json` or bundle output.
 

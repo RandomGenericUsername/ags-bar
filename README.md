@@ -97,6 +97,21 @@ Every overlay registered in `overlays.ts` is closed by `popup-close` through
 `overlays.closeAll()`/the existing close list. Unknown requests answer
 `unknown request: <argv>` exactly as before.
 
+### Rendering (shared desktop kit, REQ-030)
+
+Bar items are presentational kit components from `ags-platform` v1.5.0, not app
+widgets. `bar/desktop.tsx` maps each `BAR_LAYOUT_TABLE` row to
+`WorkspaceIndicator` / `Clock` / `IconSlot` / `PanelOpener` and mounts it through
+the kit's one host adapter (`DesktopNodeView`); `bar/bindings.ts` + `bar/widgets/
+*.ts` are the data/IPC half only. The kit stylesheet
+(`ags-platform/kit/desktop/style.css`) is applied before `style.css`, which
+keeps only app-owned surfaces. App content the descriptor cannot model — the
+media strip, SNI tray, recording slot and the mic live dot — keeps its rich/
+foreign renderer. Right-click/wheel dispatch through one pointer bridge keyed on
+the `bar-item-<id>` class the adapter tags on each kit item. Do not re-add a
+per-item button/image/label implementation: extend the kit, or add an app-only
+content renderer.
+
 ### Install-time concerns (not repo state)
 
 AD-37: installed tags are immutable; writable state lives under XDG.
@@ -357,12 +372,12 @@ Full acceptance lives in `tickets/OPS-001-cutover-state-migration/ticket.md`.
 
 ## Local development
 
-The program tuple is `ags-platform` `v1.4.1` / `contracts` `v0.12.0` /
+The program tuple is `ags-platform` `v1.5.0` / `contracts` `v0.12.0` /
 `dotfiles-assets` `v0.12.0` / `dotfiles-runtime` `v1.0.0`. Those tags are
 local-only in this run; the local gates use a gitignored symlink under `.dev/`.
 
 ```sh
-ln -s ../../../ags-platform .dev/ags-platform/v1.4.1   # or use AGS_PLATFORM_DEV
+ln -s ../../../ags-platform .dev/ags-platform/v1.5.0   # or use AGS_PLATFORM_DEV
 ln -s ../../../contracts .dev/contracts/v0.12.0        # or use CONTRACTS_ROOT
 make test          # pure unit + validation suites + symbol check (Node only)
 make conformance   # manifest + restart/no-handler + install-time docs + template gate
@@ -388,7 +403,7 @@ ags request popup-close -i ags
 ```text
 app.tsx                  AGS entry point (instance ags, restart mode)
 app.manifest.json        identity tuple
-bar/                     bar manifest, registry, widgets, validators
+bar/                     bar manifest, layout table, desktop-kit bindings, validators
 audio/                   audio panel hexagon + validation suites
 components/              wifi/bluetooth/battery popups and primitives
 settings-panel/          settings overlay
@@ -396,7 +411,7 @@ services/                network, bluetooth, power, MPRIS, speedtest services
 domains/ kit/ lib/       read models, reactive primitives, generated contract
 icons.json               bar icon artifact (generated; install-time verified)
 overlays.ts              overlay registration
-style.css                bar + popup stylesheet (palette tokens from colors.css)
+style.css                app-only stylesheet (the kit sheet is applied first)
 tests/                   pure unit, validation, symbol, conformance, drift
 tickets/                 LIFECYCLE, INDEX, _template, this repo's tickets
 scripts/worktree-guard.sh

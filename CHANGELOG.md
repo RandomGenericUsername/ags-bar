@@ -1,3 +1,38 @@
+## v0.6.42 — 2026-11-30
+
+- Render the bar from the shared desktop kit (`ags-platform v1.5.0`, REQ-030).
+  `bar/desktop.tsx` builds every kit-modeled row from `BAR_LAYOUT_TABLE` with
+  the kit's `WorkspaceIndicator` / `Clock` / `IconSlot` / `PanelOpener` views
+  and mounts them through the kit's one host adapter (`DesktopNodeView`); live
+  values arrive as accessor props, so icons, tooltips, visibility and classes
+  stay reactive.
+- The bar keeps only data/IPC. `bar/bindings.ts` assembles the live bindings;
+  `bar/widgets/{battery,bluetooth,network,audio,launchers,workspaces}.ts` and
+  `bar/clock.ts` hold read models, state-key addresses, tooltips and handlers.
+  Deleted: `bar/registry.ts`, the ten per-item presentational widgets, and the
+  local descriptor/collection renderers in `kit/widget.tsx` (including
+  `applyIconSource`, replaced by the kit's `applyDesktopIcon`).
+- App content the descriptor cannot model keeps its renderer: the media strip,
+  the SNI tray, the capture-process recording slot and the mic live dot (rich/
+  foreign shell). `APP_CONTENT_IDS`/`isKitModeledRow` declare the partition.
+- The kit stylesheet is shipped: `app.tsx` applies
+  `ags-platform/kit/desktop/style.css` before the app sheet, and `style.css`
+  drops the 45 declarations the kit now owns (zero kit-identical rules remain).
+  The visible chrome is unchanged (same classes, metrics and order).
+- Right-click/wheel are app policy the kit's activation API does not model; one
+  window-level pointer bridge dispatches them by the `bar-item-<id>` tag the
+  adapter adds to each kit item. Overlay anchors read the same surface pointer
+  x, so follower placement is unchanged (battery 36px; every other bar glyph
+  28px; panel rows unchanged).
+- `tests/ts/desktop-kit-usage.test.ts` proves it: the table projects into the
+  platform descriptor, `renderDesktopBar` renders it in table order at the
+  table's addresses/sizes, rendered ids == kit descriptor == workbench
+  descriptor, and the adapter/binding sources contain no local bar-item markup.
+- Pin: `ags-platform v1.5.0` (Makefile/CI/test assertions). `icons.json` is
+  byte-identical in v1.5.0 (`sha256 4f58b985…`), so the artifact did not move.
+  No composition pin edited; `apps.yaml` still names `v0.6.40` and the program
+  tuple still names `ags-platform v1.4.1` (reported in the ticket).
+
 ## v0.6.41 — 2026-11-30
 
 - Bar layout descriptor for the Icon Workbench (REQ-029). Apps may not depend on
