@@ -50,4 +50,4 @@
 - [REQ-025-display-clock/ticket.md](./REQ-025-display-clock/ticket.md) — Display-only position clock (no MPRIS poll) | `in-progress` | worktree: .worktrees/REQ-025/ | branch: ticket/REQ-025-display-clock
 - [REQ-026-label-caps/ticket.md](./REQ-026-label-caps/ticket.md) — Long-label truncation on the v0.6.32 display-clock candidate | `in-progress` | worktree: .worktrees/REQ-025/ | branch: ticket/REQ-025-display-clock
 - [REQ-027-transport-zones/ticket.md](./REQ-027-transport-zones/ticket.md) — Transport row fixed left/center/right zones | `in-progress` | worktree: .worktrees/REQ-027/ | branch: ticket/REQ-027-transport-zones
-- [REQ-028-icon-surface-migration/ticket.md](./REQ-028-icon-surface-migration/ticket.md) — Migrate the bar to the surface-aware icon API and the runtime-emitted manifest | `in-progress` | worktree: .worktrees/REQ-028/ | branch: ticket/REQ-028-icon-surface-migration
+- [REQ-028-icon-surface-migration/ticket.md](./REQ-028-icon-surface-migration/ticket.md) — Migrate the bar to the surface-aware icon API and the runtime-emitted manifest | `done` | tag: v0.6.38 | worktree: .worktrees/REQ-028/ | branch: ticket/REQ-028-icon-surface-migration

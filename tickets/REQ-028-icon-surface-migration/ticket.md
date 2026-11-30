@@ -2,7 +2,7 @@
 id: REQ-028
 title: "Migrate the bar to the surface-aware icon API and the runtime-emitted manifest"
 kind: requirement
-status: in-progress
+status: done
 lane: direct
 links:
   openspec: none
@@ -77,20 +77,43 @@ Corpus gaps found (cross-repo, `dotfiles-assets`, reported not patched here):
 
 ## Acceptance
 
-- [ ] `lib/icons.ts` (host binding) reads `current/icons/icons.json` through
+- [x] `lib/icons.ts` (host binding) reads `current/icons/icons.json` through
       `readIconManifest`/`readIconGroup`, falls back to the platform
       `registryProvider`, and exposes `resolveIcon(ref, state)` +
       `resolveVariant(group, surface, variant)`.
-- [ ] `bar/icon-provider.ts` (pure) builds the manifest-backed `IconProvider`
+- [x] `bar/icon-provider.ts` (pure) builds the manifest-backed `IconProvider`
       with an injectable artifact-existence check; added to the test program.
-- [ ] All 51 sites migrated; `grep -rn '"system-'` and
-      `` grep -rn 'system-${' `` are empty in app code.
-- [ ] `icons.json` is the byte-identical `ags-platform v1.4.0` artifact
-      (`schemaVersion: 2`); `EXPECTED_SCHEMA_VERSION` is 2.
-- [ ] `make test`, `make conformance`, `make drift`, `make typecheck`,
-      `make bundle` green.
-- [ ] Annotated tag after the gates; never move an existing tag.
+- [x] All 51 sites migrated; no `system-` name surgery survives in app code
+      (pinned by `tests/ts/icon-surface-migration.test.ts`).
+- [x] `icons.json` is the byte-identical `ags-platform v1.4.0` artifact
+      (`schemaVersion: 2`, `sha256 febcbe9f…b415`); `EXPECTED_SCHEMA_VERSION`
+      is 2.
+- [x] `make gates` green (evidence below).
+- [x] Annotated tag after the gates; never move an existing tag. — `v0.6.38`
 
 ## Gates
 
-Recorded in the release section of this ticket when the slice closes.
+`make gates AGS_PLATFORM_DEV=…/ags-platform CONTRACTS_ROOT=…/contracts/v0.12.0`
+exit 0:
+
+| Gate | Evidence |
+| --- | --- |
+| `make test` (pure ts) | 224 tests, 224 pass |
+| `make test` (validation) | 47 tests, 47 pass |
+| `make test` (symbol check) | `SYMBOL CHECK OK` |
+| `make test` (test tsc) | 0 type errors in the pure-module test program |
+| `make conformance` | 14 tests, 14 pass |
+| `make drift` | `all checks passed` |
+| `make bundle` | `build/ags-bar.js` 3,614,448 bytes |
+| `make typecheck` | 0 errors in the ags-bar tree (29 tolerated third-party) |
+
+Loader evidence: the bundle's decoded payload contains
+`dotfiles/current` (4), `icons.json` (2), the fallback warning (1) and
+`surface_styles` (11) — the runtime manifest is the source, the platform
+fallback stays wired.
+
+Corpus/runtime evidence: the runtime's own `expected_manifest()` projection of
+`dotfiles-assets v1.1.1` is `schemaVersion 2`, 23 groups, 132 rows, 156
+per-surface artifacts; all 62 bar icon addresses resolve to published
+artifact names (the only 2 "misses" are the dynamic
+`bluetooth-signal-<level>` prefix, whose four full names are published).
