@@ -30,6 +30,9 @@ import { BAR_MANIFEST } from "../../bar/bar-manifest.ts"
  *    `bar_mappings.states`.
  * 3. THE RETIRED CONVENTIONS ARE GONE: no `system-*` row in the manifest and no
  *    `system-` string surgery in the app sources.
+ * 4. THE SHARED CALL SITES NAME THEIR CONTAINER (BUG-001): the brightness
+ *    slider paints on the dark-glass panel and the transport row threads the
+ *    surface from the container it renders in.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -197,6 +200,106 @@ test("no app source builds an icon name with the retired system- convention", ()
   }
   for (const root of roots) walk(join(AGS, root))
   assert.deepEqual(offenders, [], `retired system- name surgery: ${offenders.join(", ")}`)
+})
+
+// ---------------------------------------------------------------------------
+// BUG-001: the two shared call sites resolve the surface of their CONTAINER.
+// ---------------------------------------------------------------------------
+
+/** The top-level arguments of the call whose `(` sits at `open`. */
+function callArgs(text: string, open: number): string[] {
+  const args: string[] = []
+  let depth = 0
+  let start = open + 1
+  let quote: string | null = null
+  for (let i = open; i < text.length; i++) {
+    const ch = text[i]
+    if (quote !== null) {
+      if (ch === "\\") i++
+      else if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch
+    } else if (ch === "(" || ch === "[" || ch === "{") {
+      depth++
+    } else if (ch === ")" || ch === "]" || ch === "}") {
+      depth--
+      if (depth === 0) {
+        args.push(text.slice(start, i))
+        return args
+      }
+    } else if (ch === "," && depth === 1) {
+      args.push(text.slice(start, i))
+      start = i + 1
+    }
+  }
+  throw new Error("unbalanced call in source under test")
+}
+
+test("the brightness slider declares the dark-glass surface of its container", () => {
+  const text = readFileSync(join(AGS, "components", "sliders", "BrightnessSlider.tsx"), "utf8")
+  // The slider is mounted only by the settings panel (`.settings-surface`,
+  // alpha(@surface,.94)); its leading glyph must name that surface, not the
+  // group's `wallpaper` default.
+  assert.match(text, /resolveVariant\("brightness", PANEL_ICON_SURFACE, "default"\)/)
+  assert.doesNotMatch(text, /BAR_ICON_SURFACE/)
+})
+
+test("the media transport row resolves its glyphs on the container surface", () => {
+  const text = readFileSync(join(AGS, "audio", "ui", "controls.tsx"), "utf8")
+  // The surface is THREADED from the container, not hardcoded: the row derives
+  // it from its `surface` prop (panel/tray -> dark-glass, strip -> wallpaper).
+  assert.match(text, /const glyphSurface = transportIconSurface\(surface\)/)
+  const groups = new Set<string>()
+  for (const match of text.matchAll(/\bicon\("(media-[a-z-]+)"/g)) {
+    const open = (match.index ?? 0) + "icon".length
+    const args = callArgs(text, open)
+    assert.equal(
+      args.length,
+      3,
+      `icon("${match[1]}") must name the surface it paints on, not inherit the helper default`,
+    )
+    assert.equal(args[2].trim(), "glyphSurface", `icon("${match[1]}") uses the container surface`)
+    groups.add(match[1])
+  }
+  assert.deepEqual(
+    [...groups].sort(),
+    ["media-controls", "media-transport", "media-transport-panel"],
+    "every media transport group is covered",
+  )
+})
+
+test("the fixed call sites resolve once the corpus serves both surfaces", () => {
+  // The committed artifact is the pinned `ags-platform v1.4.0` manifest (AD-37),
+  // which still declares one surface for these groups; `dotfiles-assets v1.2.0`
+  // widens them (REQ-151). Project that declaration onto the committed manifest
+  // so the bar's ADDRESS is pinned elsewhere from which fallback ships.
+  const widened = structuredClone(manifest) as Record<string, Record<string, unknown>>
+  for (const name of ["brightness", "media-controls", "media-transport", "media-transport-panel"]) {
+    assert.ok(widened[name] !== undefined, `${name} is a manifest group`)
+    widened[name] = { ...widened[name], serves: ["wallpaper", "dark-glass"] }
+  }
+  const provider = createManifestIconProvider(widened, { dir: "/icons", exists: () => true })
+
+  const cases: Array<[string, IconSurface, string, string]> = [
+    // The brightness slider paints on the dark-glass settings panel.
+    ["brightness", PANEL_ICON_SURFACE, "default", "brightness@dark-glass.svg"],
+    // The bar strip paints on the wallpaper band.
+    ["media-controls", BAR_ICON_SURFACE, "shuffle", "media-controls-shuffle@wallpaper.svg"],
+    ["media-transport", BAR_ICON_SURFACE, "previous", "media-transport-previous@wallpaper.svg"],
+    ["media-transport-panel", BAR_ICON_SURFACE, "play", "media-transport-panel-play@wallpaper.svg"],
+    // The panel page and the tray dropdown stay on the glass surface.
+    ["media-controls", PANEL_ICON_SURFACE, "repeat", "media-controls-repeat@dark-glass.svg"],
+    ["media-transport", PANEL_ICON_SURFACE, "next", "media-transport-next@dark-glass.svg"],
+    ["media-transport-panel", PANEL_ICON_SURFACE, "play", "media-transport-panel-play@dark-glass.svg"],
+  ]
+  for (const [group, surface, variant, artifact] of cases) {
+    const source = provider.resolve(group, surface, variant)
+    assert.equal(source?.kind, "file", `${group}/${variant} on ${surface} must resolve`)
+    if (source?.kind !== "file") continue
+    assert.equal(source.path, `/icons/${artifact}`, `${group}/${variant} on ${surface}`)
+  }
 })
 
 test("every declared bar icon group exists and its state keys resolve on the bar surface", () => {

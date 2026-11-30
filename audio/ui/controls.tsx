@@ -9,7 +9,11 @@ import type { AudioAppRowView } from "../presentation/audio-panel-view-model"
 import { clampPositionUs, displayPositionUs } from "../presentation/display-clock"
 import type { PlayerCapabilities } from "../domain/audio-model"
 import type { AudioPanelBinding, TransportAction } from "../binding"
-import { transportZones, type TransportSurface } from "../presentation/transport-zones"
+import {
+  transportIconSurface,
+  transportZones,
+  type TransportSurface,
+} from "../presentation/transport-zones"
 
 /**
  * Shared GTK controls for the sound panel, the bar strip and the tray dropdown.
@@ -21,11 +25,12 @@ import { transportZones, type TransportSurface } from "../presentation/transport
  */
 
 /**
- * One rendered glyph from `group`, on the sound surface. Every control in this
- * module is drawn on the panel's dark glass (`alpha(@surface,.94)`), including
- * the tray dropdown, so the surface is declared once here instead of per call.
- * The bar's media strip is the one caller outside that surface: the glyph
- * groups it uses publish only the dark-glass drawing — see `TransportRow`.
+ * One rendered glyph from `group`, on `surface`.
+ *
+ * The default is the panel's dark glass (`alpha(@surface,.94)`), which is where
+ * the sound panel, its menus and the tray dropdown paint. A caller whose glyph
+ * sits elsewhere names its surface instead of inheriting this one — the bar's
+ * media strip passes its container's surface through `TransportRow`.
  */
 export const icon = (
   group: string,
@@ -419,11 +424,11 @@ export function TrackArtwork({
  * Previous/Next and both Shuffle/Loop exactly as the mock's VLC page does.
  *
  * The glyph groups (`media-controls`, `media-transport`,
- * `media-transport-panel`) are published on `dark-glass` only, so the row
- * resolves them on the panel surface even when the BAR strip renders it. That
- * is the same unprefixed artifact the strip has always drawn; the corpus has
- * to serve `wallpaper` for these groups before the strip can declare the bar
- * surface (REQ-028 finding, dotfiles-assets).
+ * `media-transport-panel`) serve both surfaces since `dotfiles-assets v1.2.0`,
+ * so the row resolves them on the surface its CONTAINER paints: `wallpaper` for
+ * the bar strip, `dark-glass` for the panel page and the tray dropdown. That is
+ * `transportIconSurface(surface)` — the container is the input, never the
+ * group's default.
  */
 export function TransportRow({
   row,
@@ -448,6 +453,8 @@ export function TransportRow({
   const playerId = createComputed(() => row().playerId)
   const capabilities = createComputed<PlayerCapabilities>(() => row().capabilities)
   const playing = createComputed(() => row().playback === "playing")
+  // The surface this row's glyphs are painted on, from the container.
+  const glyphSurface = transportIconSurface(surface)
   // Three fixed zones. Hiding a capability only hides the icon; the slot keeps
   // its width, so the center controls never shift between players.
   const zones = createComputed(() => transportZones(surface, capabilities()))
@@ -461,7 +468,8 @@ export function TransportRow({
     <IconButton
       name={createComputed(() => `Shuffle ${row().shuffle ? "on" : "off"} for ${appName()}`)}
       tooltip={createComputed(() => (row().shuffle ? "Shuffle on" : "Shuffle off"))}
-      imagePath={createComputed(() => icon("media-controls", row().shuffle ? "shuffle-active" : "shuffle"))}
+      imagePath={createComputed(() =>
+        icon("media-controls", row().shuffle ? "shuffle-active" : "shuffle", glyphSurface))}
       visible={createComputed(() => zones().left.visible)}
       active={createComputed(() => row().shuffle)}
       onClicked={() => { const id = playerId(); if (id) binding.actions.toggleShuffle(id) }}
@@ -473,7 +481,7 @@ export function TransportRow({
     <IconButton
       name={createComputed(() => `Previous in ${appName()}`)}
       tooltip="Previous"
-      imagePath={icon("media-transport", "previous")}
+      imagePath={icon("media-transport", "previous", glyphSurface)}
       visible={createComputed(() => zones().center[0].visible)}
       onClicked={() => dispatch("previous")}
       pixelSize={iconSize}
@@ -484,7 +492,8 @@ export function TransportRow({
     <IconButton
       name={createComputed(() => `${playing() ? "Pause" : "Play"} ${appName()}`)}
       tooltip={createComputed(() => (playing() ? "Pause" : "Play"))}
-      imagePath={createComputed(() => icon("media-transport-panel", playing() ? "pause" : "play"))}
+      imagePath={createComputed(() =>
+        icon("media-transport-panel", playing() ? "pause" : "play", glyphSurface))}
       visible={createComputed(() => zones().center[1].visible)}
       onClicked={() => dispatch("play-pause")}
       active={playing}
@@ -496,7 +505,7 @@ export function TransportRow({
     <IconButton
       name={createComputed(() => `Next in ${appName()}`)}
       tooltip="Next"
-      imagePath={icon("media-transport", "next")}
+      imagePath={icon("media-transport", "next", glyphSurface)}
       visible={createComputed(() => zones().center[2].visible)}
       onClicked={() => dispatch("next")}
       pixelSize={iconSize}
@@ -511,7 +520,8 @@ export function TransportRow({
         return loop === "track" ? "Repeat one" : loop === "playlist" ? "Repeat all" : "Repeat off"
       })}
       imagePath={createComputed(() => icon("media-controls",
-        row().loop === "track" ? "repeat-once" : row().loop === "playlist" ? "repeat" : "repeat-off"))}
+        row().loop === "track" ? "repeat-once" : row().loop === "playlist" ? "repeat" : "repeat-off",
+        glyphSurface))}
       visible={createComputed(() => zones().right.visible)}
       active={createComputed(() => row().loop !== "none")}
       onClicked={() => { const id = playerId(); if (id) binding.actions.cycleLoop(id) }}

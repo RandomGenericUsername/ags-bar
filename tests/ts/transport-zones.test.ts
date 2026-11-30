@@ -2,9 +2,14 @@ import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 
 import {
-  TRANSPORT_SLOT_WIDTHS, transportZones, type TransportSurface,
+  TRANSPORT_ICON_SURFACE, TRANSPORT_SLOT_WIDTHS, transportIconSurface, transportZones,
+  type TransportSurface,
 } from "../../audio/presentation/transport-zones.ts"
 import type { PlayerCapabilities } from "../../audio/domain/audio-model.ts"
+import {
+  BAR_ICON_SURFACE,
+  PANEL_ICON_SURFACE,
+} from "../../bar/icon-provider.ts"
 
 /**
  * REQ-027 — fixed transport zones.
@@ -87,5 +92,29 @@ describe("REQ-027 transport zones", () => {
         assert.equal(playCenter, sideMid, `${surface}: play slot is not centered`)
       }
     }
+  })
+})
+
+describe("BUG-001 transport glyph surface", () => {
+  it("strip paints on the wallpaper, panel and tray on the glass", () => {
+    assert.equal(transportIconSurface("strip"), BAR_ICON_SURFACE)
+    assert.equal(transportIconSurface("panel"), PANEL_ICON_SURFACE)
+    assert.equal(transportIconSurface("tray"), PANEL_ICON_SURFACE)
+  })
+
+  it("is total over the container vocabulary (no surface falls back)", () => {
+    for (const surface of SURFACES) {
+      const iconSurface = transportIconSurface(surface)
+      assert.ok(
+        iconSurface === "wallpaper" || iconSurface === "dark-glass",
+        `${surface}: ${iconSurface} is not a surface the media groups serve`,
+      )
+      assert.equal(TRANSPORT_ICON_SURFACE[surface], iconSurface)
+    }
+    assert.deepEqual(Object.keys(TRANSPORT_ICON_SURFACE).sort(), [...SURFACES].sort())
+  })
+
+  it("the strip never inherits the panel default", () => {
+    assert.notEqual(transportIconSurface("strip"), PANEL_ICON_SURFACE)
   })
 })

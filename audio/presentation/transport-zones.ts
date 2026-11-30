@@ -1,3 +1,4 @@
+import type { IconSurface } from "ags-platform/ports/icon-source"
 import type { PlayerCapabilities } from "../domain/audio-model"
 
 /**
@@ -34,6 +35,30 @@ export const TRANSPORT_SLOT_WIDTHS: Readonly<
   tray: { side: 30, play: 36 },
   strip: { side: 26, play: 30 },
 })
+
+/**
+ * The icon surface each container PAINTS ON (REQ-149/BUG-001).
+ *
+ * The row is shared, the ink is not: the bar strip floats over the wallpaper
+ * (`wallpaper`, `on_backdrop` ink), while the panel page and the tray dropdown
+ * are the skin-painted glass surface (`dark-glass`, `on_surface` ink). The
+ * transport glyph groups (`media-controls`, `media-transport`,
+ * `media-transport-panel`) serve both surfaces since `dotfiles-assets v1.2.0`,
+ * so the container — never the group default — decides.
+ *
+ * Derived here, next to the slot geometry, so a caller cannot pair a container
+ * with the wrong surface: `surface` is the only input.
+ */
+export const TRANSPORT_ICON_SURFACE: Readonly<Record<TransportSurface, IconSurface>> =
+  Object.freeze({
+    panel: "dark-glass",
+    tray: "dark-glass",
+    strip: "wallpaper",
+  })
+
+export function transportIconSurface(surface: TransportSurface): IconSurface {
+  return TRANSPORT_ICON_SURFACE[surface]
+}
 
 export function transportZones(
   surface: TransportSurface,
