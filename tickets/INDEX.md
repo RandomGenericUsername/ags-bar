@@ -31,7 +31,7 @@
 - [OPS-002-green-colors-pointer-conformance/ticket.md](./OPS-002-green-colors-pointer-conformance/ticket.md) — Green the conformance gate for the committed colors.css pointer | `done` | links: worktree none, branch main
 - [OPS-003-dev-pin-parity/ticket.md](./OPS-003-dev-pin-parity/ticket.md) — Bump the local ags-platform pin to v1.0.1 | `done` | links: worktree `.worktrees/OPS-003/`, branch `ticket/OPS-003-dev-pin-parity`
 - [OPS-004-dev-pin-parity/ticket.md](./OPS-004-dev-pin-parity/ticket.md) — Bump the local program tuple to ags-platform v1.1.0 / contracts v0.12.0 | `done` | links: worktree `.worktrees/OPS-004/`, branch `ticket/OPS-004-dev-pin-parity`
-- [OPS-005-platform-icons-v1.4.1/ticket.md](./OPS-005-platform-icons-v1.4.1/ticket.md) — Bump the platform pin to ags-platform v1.4.1 and refresh the committed icons.json | `in-progress` | links: worktree `.worktrees/OPS-005/`, branch `ticket/OPS-005-platform-icons-v1.4.1`
+- [OPS-005-platform-icons-v1.4.1/ticket.md](./OPS-005-platform-icons-v1.4.1/ticket.md) — Bump the platform pin to ags-platform v1.4.1 and refresh the committed icons.json | `done` | tag: v0.6.40 | worktree: `.worktrees/OPS-005/` | branch: `ticket/OPS-005-platform-icons-v1.4.1`
 
 ## Spikes
 
