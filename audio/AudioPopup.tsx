@@ -40,6 +40,13 @@ import {
 } from "./panel-state"
 import { mediaWidgetEnabled, setMediaWidgetEnabled } from "../settings/state"
 import { PopupCatcher, PopupHost, type PopupSurfaceSpec } from "../kit/popup-host"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import {
+  PanelFrame,
+  PanelSection,
+  SectionHeader,
+  SwitchRow,
+} from "ags-platform/kit/desktop/panels"
 
 /**
  * The sound panel (REQ-005).
@@ -583,28 +590,43 @@ function InputSection({ binding }: { binding: AudioPanelBinding }) {
 // ---------------------------------------------------------------------------
 
 export function SettingsContent() {
+  // The kit's panel frame owns `.audio-settings`, its width and the section
+  // chrome; the bar supplies the live switch value and the write.
   return (
-    <box class="audio-settings" orientation={VERTICAL} spacing={0} widthRequest={280}>
-      <label class="audio-settings-head" xalign={0} label="Settings" />
-      <box class="audio-settings-row" spacing={16}>
-        <box class="audio-settings-text" orientation={VERTICAL} spacing={3} hexpand>
-          <label class="audio-settings-name" xalign={0} label="Bar media widget" />
-          <label class="audio-settings-help" xalign={0} wrap maxWidthChars={24} label="Show the now-playing strip in the top bar." />
-        </box>
-        <switch
-          class="audio-switch"
-          widthRequest={42}
-          heightRequest={24}
-          valign={Gtk.Align.CENTER}
-          active={mediaWidgetEnabled}
-          onNotifyActive={(self: Gtk.Switch) => {
-            const next = self.get_active()
-            if (next === mediaWidgetEnabled()) return
-            setMediaWidgetEnabled(next)
-          }}
+    <With value={mediaWidgetEnabled}>
+      {(enabled: boolean) => (
+        <DesktopNodeView
+          node={PanelFrame({
+            id: "panel-audio-settings",
+            class: "audio-settings",
+            width: 280,
+            sections: [
+              PanelSection({
+                id: "panel-audio-settings-body",
+                kind: "plain",
+                elements: [
+                  SectionHeader({
+                    id: "panel-audio-settings-header",
+                    title: "Settings",
+                  }),
+                  SwitchRow({
+                    id: "panel-audio-settings-media",
+                    variant: "settings",
+                    label: "Bar media widget",
+                    subtitle: "Show the now-playing strip in the top bar.",
+                    value: enabled,
+                    onToggled: (next: boolean) => {
+                      if (next === mediaWidgetEnabled()) return
+                      setMediaWidgetEnabled(next)
+                    },
+                  }),
+                ],
+              }),
+            ],
+          })}
         />
-      </box>
-    </box>
+      )}
+    </With>
   )
 }
 

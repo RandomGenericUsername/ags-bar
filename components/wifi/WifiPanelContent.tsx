@@ -5,7 +5,8 @@ import { Gtk } from "ags/gtk4"
 import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
 import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
-import { WifiSwitch } from "../primitives/WifiSwitch"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { SwitchControl } from "ags-platform/kit/desktop/views"
 import {
   activate,
   connectState,
@@ -294,18 +295,24 @@ function PanelHeader({ visible }: { visible: Accessor<boolean> }) {
         </box>
       </box>
       <box class="wifi-head-actions" spacing={2} valign={Gtk.Align.CENTER}>
-        <WifiSwitch
-          active={wifiEnabled}
-          sensitive={wifiReady}
-          onToggled={(value) => {
-            if (!value) {
-              // Turning Wi-Fi off closes the prompt and cancels the in-flight
-              // attempt; the service remains the source of the power state.
-              closePrompt()
-              setSettingsOpenState(false)
-            }
-            void setWifiEnabled(value)
-          }}
+        <DesktopNodeView
+          node={SwitchControl({
+            id: "panel-wifi-popup-power",
+            active: wifiEnabled,
+            sensitive: wifiReady,
+            onToggled: (value: boolean) => {
+              // Backend echoes arrive with the backend's own value; only a
+              // genuine user edge (a value that disagrees) reaches the write.
+              if (value === wifiEnabled()) return
+              if (!value) {
+                // Turning Wi-Fi off closes the prompt and cancels the in-flight
+                // attempt; the service remains the source of the power state.
+                closePrompt()
+                setSettingsOpenState(false)
+              }
+              void setWifiEnabled(value)
+            },
+          })}
         />
         <button
           class={createComputed(() => settingsOpen() ? "wifi-gear is-active" : "wifi-gear")}

@@ -219,10 +219,12 @@ test("the kit descriptor and the workbench descriptor carry the same rows", () =
     }
   }
 
-  // The panel rows are the same table too (settings MainView order).
+  // The panel rows are the same table too (settings MainView order). The
+  // legacy connectivity section prefixes its ids so they cannot collide with
+  // the full panel inventory's settings-main section ids (REQ-031).
   assert.deepEqual(
     kit.panel.rows.map((row) => row.id),
-    PANEL_LAYOUT_TABLE.map((row) => row.slot),
+    PANEL_LAYOUT_TABLE.map((row) => `connectivity-${row.slot}`),
   )
 })
 

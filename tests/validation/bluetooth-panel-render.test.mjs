@@ -81,7 +81,7 @@ check("header, adapter line and footer are siblings that stay pinned", () => {
   assert.ok(scroll > header, "header must precede the scrolled window")
   assert.ok(adapter > scroll, "adapter line must be pinned after the scroller")
   assert.ok(footer > adapter, "footer must be pinned after the adapter line")
-  for (const needle of ["bt-head-title", "bt-head-sub", "WifiSwitch"]) {
+  for (const needle of ["bt-head-title", "bt-head-sub", "SwitchControl"]) {
     assert.ok(panel.includes(needle), `header is missing ${needle}`)
   }
 })

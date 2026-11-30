@@ -28,6 +28,8 @@ import {
   PANEL_ICON_SIZE,
   PANEL_LAYOUT_TABLE,
   SETTINGS_PANEL_ID,
+  buildPanelInventory,
+  panelState,
   type BarLayoutRow,
   type LayoutState,
 } from "./layout-table"
@@ -110,6 +112,11 @@ export function buildKitDescriptor(state: LayoutState): DesktopBarDescriptor {
       title: "Connectivity",
       rows: buildPanelRows(state),
     },
+    // The full inventory (REQ-031), from the same panel table the bar renders
+    // from. The workbench renders each entry inert; the bar renders the same
+    // definitions live where the kit models the panel.
+    panels: buildPanelInventory(state),
+    state: panelState(state),
   }
 }
 
@@ -119,7 +126,7 @@ export function buildPanelRows(state: LayoutState): DesktopPanelRow[] {
     const subtitle = row.sub(state)
     return {
       kind: "row" as const,
-      id: row.slot,
+      id: `connectivity-${row.slot}`,
       group: row.group,
       surface: row.surface,
       stateKey: row.stateKey(state),

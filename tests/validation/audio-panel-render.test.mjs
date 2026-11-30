@@ -306,14 +306,15 @@ check("footer copy is gone and Output/Input share one label style", () => {
   assert.ok(!popupSrc.includes('class="audio-section-title"'), "Input still uses a different title class");
 });
 
-check("the settings switch is constrained to the 42x24 compact size", () => {
-  assert.match(popupSrc, /widthRequest=\{42\}/, "the switch has no 42px width request");
-  assert.match(popupSrc, /heightRequest=\{24\}/, "the switch has no 24px height request");
+check("the settings switch is the shared kit switch, compact via the bar rule", () => {
+  // REQ-031: the popover body is a platform-kit `PanelFrame`, and the switch is
+  // the kit's `SwitchRow` (variant "settings"). Its 42x24 track / 20px knob
+  // size is the bar stylesheet's one `.settings-switch` rule, not a second
+  // bespoke `.audio-switch` copy.
+  assert.match(popupSrc, /SwitchRow\(/, "the settings row is not the kit switch row");
+  assert.match(popupSrc, /variant: "settings"/, "the kit switch row lost its settings variant");
   const css = stripComments(read(join(AUDIO, "audio-panel.css")));
-  const rule = css.slice(css.indexOf(".audio-switch {"), css.indexOf(".audio-switch {") + 500);
-  assert.match(rule, /max-width:\s*42px/, "the switch max width is not 42px");
-  assert.match(rule, /max-height:\s*24px/, "the switch max height is not 24px");
-  assert.match(rule, /padding:\s*0/, "the switch keeps skin padding");
+  assert.ok(!css.includes(".audio-switch"), "the bespoke audio switch rule remains");
 });
 
 check("shuffle/loop controls are capability-gated and dispatched", () => {

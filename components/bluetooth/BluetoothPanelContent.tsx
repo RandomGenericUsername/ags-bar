@@ -5,7 +5,8 @@ import Pango from "gi://Pango?version=1.0"
 import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
 import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
-import { WifiSwitch } from "../primitives/WifiSwitch"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { SwitchControl } from "ags-platform/kit/desktop/views"
 import {
   bluetoothAdapterAddress,
   bluetoothDevices,
@@ -159,15 +160,21 @@ function PanelHeader() {
         />
       </box>
       <box class="bt-head-actions" valign={Gtk.Align.CENTER}>
-        <WifiSwitch
-          active={bluetoothPowered}
-          sensitive={bluetoothReady}
-          onToggled={(value) => {
-            // Turning the radio off clears any open confirm; the service
-            // remains the source of the power state.
-            if (!value) dismissUnpairConfirm()
-            void setBluetoothPowered(value)
-          }}
+        <DesktopNodeView
+          node={SwitchControl({
+            id: "panel-bluetooth-popup-power",
+            active: bluetoothPowered,
+            sensitive: bluetoothReady,
+            onToggled: (value: boolean) => {
+              // Backend echoes arrive with the backend's own value; only a
+              // genuine user edge reaches the write.
+              if (value === bluetoothPowered()) return
+              // Turning the radio off clears any open confirm; the service
+              // remains the source of the power state.
+              if (!value) dismissUnpairConfirm()
+              void setBluetoothPowered(value)
+            },
+          })}
         />
       </box>
     </box>

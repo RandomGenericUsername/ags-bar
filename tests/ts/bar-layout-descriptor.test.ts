@@ -162,7 +162,7 @@ test("the wire shape matches the workbench contract", () => {
 test("conditional widgets appear only when the bar shows them", () => {
   const hidden = withState((state) => ({
     ...state,
-    media: { enabled: false, playing: 0 },
+    media: { ...state.media, enabled: false, playing: 0 },
     tray: { count: 0 },
     recording: { active: false },
     audio: { present: false, indicators: { ...state.audio.indicators, mic: { variant: "mic-on", live: false } } },
@@ -303,8 +303,8 @@ test("panel rows carry current connectivity/audio state", () => {
     ...state,
     panel: {
       ...state.panel,
-      wifi: { enabled: false, phase: "idle", connected: false, ssid: null, strength: 0 },
-      bluetooth: { powered: false, connected: false, alias: null, name: null, battery: 0 },
+      wifi: { ...state.panel.wifi, enabled: false, phase: "idle", connected: false, ssid: null, strength: 0 },
+      bluetooth: { ...state.panel.bluetooth, powered: false, connected: false, alias: null, name: null, battery: 0 },
       volume: { muted: true, level: 0.4 },
     },
   }))).rows

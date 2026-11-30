@@ -237,12 +237,14 @@ function callArgs(text: string, open: number): string[] {
   throw new Error("unbalanced call in source under test")
 }
 
-test("the brightness slider declares the dark-glass surface of its container", () => {
-  const text = readFileSync(join(AGS, "components", "sliders", "BrightnessSlider.tsx"), "utf8")
+test("the settings display slider declares the dark-glass surface of its container", () => {
+  const text = readFileSync(join(AGS, "settings-panel", "views", "MainView.tsx"), "utf8")
   // The slider is mounted only by the settings panel (`.settings-surface`,
   // alpha(@surface,.94)); its leading glyph must name that surface, not the
-  // group's `wallpaper` default.
-  assert.match(text, /resolveVariant\("brightness", PANEL_ICON_SURFACE, "default"\)/)
+  // group's `wallpaper` default. REQ-031 moved the glyph out of the deleted
+  // bespoke slider into the kit-mounted row.
+  assert.match(text, /variantSource\("brightness", "default"\)/)
+  assert.match(text, /resolveVariant\(group, PANEL_ICON_SURFACE, variant\)/)
   assert.doesNotMatch(text, /BAR_ICON_SURFACE/)
 })
 

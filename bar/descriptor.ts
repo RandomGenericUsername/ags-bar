@@ -24,7 +24,30 @@ import { isTopBarControls } from "../domain/recording-presentation"
 import { createBatteryReadModel } from "../domains/battery/astal"
 import { createNetworkReadModel } from "../domains/network/astal"
 import { createBluetoothReadModel } from "../domains/bluetooth/astal"
-import { connectState, wifiEnabled, wifiNetworks } from "../services/wifi-service"
+import {
+  connectState,
+  deviceInfo,
+  wifiEnabled,
+  wifiNetworks,
+} from "../services/wifi-service"
+import { getConfig, lastResult, lastRunAt } from "../services/speedtest-service"
+import { powerProfiles, activeProfileIndex } from "../services/power-service"
+import {
+  activeProfileOf,
+  profilesForMode,
+  resolveMode,
+} from "../components/battery/presentation"
+import { brightness } from "../settings-panel/brightness"
+import { panelVisible } from "../settings-panel/state"
+import { wifiPopupVisible } from "../components/wifi/state"
+import { settingsOpen as wifiSettingsOpen } from "../components/wifi/wifi-panel-state"
+import { bluetoothPopupVisible } from "../components/bluetooth/state"
+import { batteryPopupVisible } from "../components/battery/state"
+import { popupVisible as audioVisible } from "../audio/ui-state"
+import {
+  settingsOpen as audioSettingsOpen,
+  trayPopupVisible,
+} from "../audio/panel-state"
 import { mediaWidgetEnabled } from "../settings/state"
 import { tray, visibleTrayItems } from "../lib/status-notifier"
 import { formatClockTime, formatDate } from "./clock"
@@ -152,12 +175,30 @@ function snapshotReadings(
   const networks = wifiNetworks()
   const activeWifi = networks.find((entry) => entry.connected) ?? null
   const connectedDevice = bluetooth.devices.find((device) => device.connected) ?? null
+  const info = deviceInfo()
+  const track = model.playingRows[0] ?? null
+  const config = getConfig()
+  const result = lastResult()
+  const activePower = activeProfileOf(powerProfiles(), activeProfileIndex())
+  const activeMode =
+    activePower === null ? null : resolveMode(activePower.profile.tier).mode
+  const variants =
+    activePower === null
+      ? []
+      : profilesForMode(resolveMode(activePower.profile.tier), powerProfiles()).map(
+          (entry) => entry.profile.name,
+        )
 
   return {
     clock: formatClockTime(),
     date: formatDate(),
     workspaces: { count: WORKSPACE_COUNT, active: focusedWorkspaceId() },
-    media: { enabled: mediaWidgetEnabled(), playing: model.playingRows.length },
+    media: {
+      enabled: mediaWidgetEnabled(),
+      playing: model.playingRows.length,
+      title: track?.title || track?.appName || "",
+      artist: track?.artist ?? "",
+    },
     tray: { count: trayCount },
     recording: { active: recording !== "idle" && isTopBarControls(controls()) },
     battery,
@@ -171,6 +212,9 @@ function snapshotReadings(
         connected: activeWifi !== null,
         ssid: activeWifi?.ssid ?? null,
         strength: activeWifi?.strength ?? 0,
+        ip: info.ip ?? null,
+        mac: info.mac ?? null,
+        nearby: networks.filter((entry) => !entry.connected && !entry.saved).length,
       },
       bluetooth: {
         powered: bluetooth.powered,
@@ -178,8 +222,36 @@ function snapshotReadings(
         alias: connectedDevice?.alias ?? null,
         name: connectedDevice?.name ?? null,
         battery: connectedDevice?.battery ?? 0,
+        address: bluetooth.adapterAddress === "" ? null : bluetooth.adapterAddress,
+        paired: bluetooth.devices.filter((device) => device.paired).length,
+        nearby: bluetooth.devices.filter((device) => !device.paired).length,
       },
       volume: { muted: indicators.output.muted, level: indicators.output.level },
+      brightness: brightness(),
+    },
+    panels: {
+      settingsOpen: panelVisible(),
+      wifiOpen: wifiPopupVisible(),
+      bluetoothOpen: bluetoothPopupVisible(),
+      batteryOpen: batteryPopupVisible(),
+      audioOpen: audioVisible(),
+      trayOpen: trayPopupVisible(),
+      audioSettingsOpen: audioSettingsOpen(),
+      wifiSpeedtestOpen: wifiSettingsOpen(),
+    },
+    power: {
+      activeProfile: activePower?.profile.name ?? null,
+      mode: activeMode,
+      variants,
+    },
+    speedtest: {
+      runOnConnect: config.run_on_connect,
+      notifyOnTest: config.notify_on_test,
+      intervalMs: config.interval_ms,
+      lastDownMbps: result?.down_mbps ?? null,
+      lastUpMbps: result?.up_mbps ?? null,
+      latencyMs: result?.latency_ms ?? null,
+      lastRunAtMs: lastRunAt(),
     },
   }
 }

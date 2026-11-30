@@ -1,12 +1,13 @@
-import { createComputed } from "ags"
-import { NavHeader } from "../primitives"
+import { With, createComputed } from "ags"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { PanelHeader } from "ags-platform/kit/desktop/panels"
+import { SwitchControl } from "ags-platform/kit/desktop/views"
 import { activeView, back } from "../state"
 import {
   cancelWifiPrompt,
   wifiPromptSsid,
   wifiPromptVisible,
 } from "../../components/wifi/WifiContent"
-import { WifiSwitch } from "../../components/primitives/WifiSwitch"
 import { setWifiEnabled, wifiEnabled, wifiReady } from "../../services/wifi-service"
 import {
   bluetoothPowered,
@@ -15,77 +16,84 @@ import {
 } from "../../services/bluetooth-service"
 
 /**
- * The pinned subview header for the settings panel.
+ * The pinned settings subview header (REQ-031) — the platform kit's nav header.
  *
- * This lives OUTSIDE the panel's scrolled window, as a sibling of it — which is
- * how the tray popup has always done it (WifiPopup.tsx renders the header as a
- * sibling of its scrolledwindow). It used to be rendered by WifiView and
- * BluetoothView, i.e. INSIDE the scrolled window, so the header scrolled away
- * with the content and the two surfaces behaved differently despite sharing the
- * same NavHeader component. Same components, two different containers; the
- * container is what decides whether the header stays put.
+ * It stays OUTSIDE the panel's scrolled window: the header was moved there so
+ * it never scrolls away, and that container rule is unchanged. The markup,
+ * back affordance, title row and switch control are the kit's
+ * (`PanelHeader` + `SwitchControl`), mounted through the kit's one host
+ * adapter; the bar supplies the live title, readiness and intent.
  *
- * Only the subviews have headers — MainView is a bare card stack — so the whole
- * slot is hidden on "main" rather than rendering an empty bar.
+ * ECHO POLICY STAYS HERE. The kit's switch forwards every explicit
+ * `notify::active`; a programmatic backend sync therefore arrives with the
+ * backend's own value. Comparing against the live backend value (and ignoring
+ * a match) is the same user-intent-only contract the retired `WifiSwitch`
+ * widget implemented, so no write loops back into a second write.
  */
-export function SubviewHeader() {
-  function onWifiBack() {
-    // The Wi-Fi password prompt takes over the title with the target SSID, so
-    // back must dismiss the prompt first and only then leave the subview.
-    if (wifiPromptVisible()) cancelWifiPrompt()
-    else back()
-  }
 
+function onWifiBack(): void {
+  // The Wi-Fi password prompt takes over the title with the target SSID, so
+  // back must dismiss the prompt first and only then leave the subview.
+  if (wifiPromptVisible()) cancelWifiPrompt()
+  else back()
+}
+
+function wifiPowerSwitch() {
+  return SwitchControl({
+    id: "panel-settings-wifi-header-power",
+    active: wifiEnabled,
+    sensitive: wifiReady,
+    onToggled: (value: boolean) => {
+      if (value === wifiEnabled()) return
+      void setWifiEnabled(value)
+    },
+  })
+}
+
+function bluetoothPowerSwitch() {
+  return SwitchControl({
+    id: "panel-settings-bluetooth-header-power",
+    active: bluetoothPowered,
+    sensitive: bluetoothReady,
+    onToggled: (value: boolean) => {
+      if (value === bluetoothPowered()) return
+      void setBluetoothPowered(value)
+    },
+  })
+}
+
+export function SubviewHeader() {
   return (
     <box
       orientation={1}
       visible={createComputed(() => activeView() !== "main")}
     >
       <box visible={createComputed(() => activeView() === "wifi")}>
-        <NavHeader
-          title={createComputed(() => wifiPromptSsid() ?? "Wi-Fi")}
-          onBack={onWifiBack}
-          trailing={
-            <WifiSwitch
-              active={wifiEnabled}
-              sensitive={wifiReady}
-              onToggled={(v) => {
-                void setWifiEnabled(v)
-              }}
+        <With value={createComputed(() => wifiPromptSsid() ?? "Wi-Fi")}>
+          {(title: string) => (
+            <DesktopNodeView
+              node={PanelHeader({
+                id: "settings-wifi-header",
+                family: "settings",
+                title,
+                back: true,
+                controls: [wifiPowerSwitch()],
+                onBack: onWifiBack,
+              })}
             />
-          }
-        />
+          )}
+        </With>
       </box>
       <box visible={createComputed(() => activeView() === "bluetooth")}>
-        {/* Same control as Wi-Fi above: a `Gtk.Switch` in the trailing slot, not
-            a bare 22px glyph. `BluetoothToggle` was an `IconToggle` here, i.e. a
-            header rendered as a button — the opposite of what the pinned-header
-            design calls for, and it is not interchangeable with the switch: the
-            switch suppresses backend echoes, a button never had the problem.
-            `onToggled` forwards the EXPLICIT value; `setBluetoothPowered` is the
-            only entry point, never the deprecated read-modify-write toggle,
-            because the popup header mounts a second power control and a stale
-            read would write the inverse of what the user asked for.
-            `sensitive`: `bluetoothReady`, mirroring Wi-Fi's `wifiReady` — with
-            no `Adapter1` on the bus a power write cannot land, so the switch
-            goes insensitive rather than offering one. This is ADAPTER PRESENCE
-            read straight off the service, not the old
-            `bluetoothAdapterAddress() !== ""` proxy, which conflated "we have
-            read the address" with "a radio exists" and so answered a different
-            question than the one the spec asks. The popup's header passes the
-            very same accessor, so both surfaces are insensitive for one reason. */}
-        <NavHeader
-          title="Bluetooth"
-          onBack={back}
-          trailing={
-            <WifiSwitch
-              active={bluetoothPowered}
-              sensitive={bluetoothReady}
-              onToggled={(v) => {
-                void setBluetoothPowered(v)
-              }}
-            />
-          }
+        <DesktopNodeView
+          node={PanelHeader({
+            id: "settings-bluetooth-header",
+            family: "settings",
+            title: "Bluetooth",
+            back: true,
+            controls: [bluetoothPowerSwitch()],
+            onBack: back,
+          })}
         />
       </box>
     </box>

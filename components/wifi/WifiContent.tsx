@@ -1,4 +1,4 @@
-import { Fragment, Accessor, createComputed, createEffect, createState, For } from "ags"
+import { Fragment, Accessor, With, createComputed, createEffect, createState, For } from "ags"
 import GLib from "gi://GLib?version=2.0"
 import Pango from "gi://Pango?version=1.0"
 import { Gtk } from "ags/gtk4"
@@ -6,7 +6,8 @@ import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
 import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { wifiSignalIconKey } from "../../lib/wifi-signal"
-import { WifiSwitch } from "../primitives/WifiSwitch"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { SwitchRow } from "ags-platform/kit/desktop/panels"
 import {
   activate,
   cancel,
@@ -565,13 +566,22 @@ export function WifiContent({ visible }: { visible: Accessor<boolean> }) {
       <box class="settings-speedtest-config" orientation={1} spacing={6} visible={createComputed(() => wifiEnabled() && !wifiPromptVisible() && stcExpanded())}>
         <label class="settings-stc-title" xalign={0} label="Speed Test" />
         <IntervalMsControl />
-        <box class="settings-stc-row" spacing={8}>
-          <label class="settings-stc-label" xalign={0} hexpand label="Auto-run on connect" />
-          <WifiSwitch
-            active={stcRunOnConnect}
-            onToggled={(v) => setConfigValue({ run_on_connect: v })}
-          />
-        </box>
+        <With value={stcRunOnConnect}>
+          {(enabled: boolean) => (
+            <DesktopNodeView
+              node={SwitchRow({
+                id: "panel-settings-wifi-stc-run-on-connect",
+                variant: "stc",
+                label: "Auto-run on connect",
+                value: enabled,
+                onToggled: (next: boolean) => {
+                  if (next === getConfig().run_on_connect) return
+                  setConfigValue({ run_on_connect: next })
+                },
+              })}
+            />
+          )}
+        </With>
         {/* WHY NO SUB-LABEL ON THE ROW ABOVE BUT ONE HERE: `run_on_connect`
             needs no explanation, `notify_on_test` does — "off" sounds like it
             stops measuring, and it does not. The sub-label says what turning it
@@ -579,23 +589,23 @@ export function WifiContent({ visible }: { visible: Accessor<boolean> }) {
             widened for this row: a Gtk.Switch needs no typed input, and the
             ON_DEMAND condition exists for the two Gtk.Entry fields only (the
             password prompt and the interval). */}
-        <box class="settings-stc-row" spacing={8}>
-          <box orientation={1} spacing={2} hexpand>
-            <label class="settings-stc-label" xalign={0} hexpand label="Notify on each test" />
-            <label
-              class="settings-stc-hint"
-              xalign={0}
-              hexpand
-              wrap
-              maxWidthChars={26}
-              label="A card per run, in the notification stack"
+        <With value={stcNotifyOnTest}>
+          {(enabled: boolean) => (
+            <DesktopNodeView
+              node={SwitchRow({
+                id: "panel-settings-wifi-stc-notify",
+                variant: "stc",
+                label: "Notify on each test",
+                subtitle: "A card per run, in the notification stack",
+                value: enabled,
+                onToggled: (next: boolean) => {
+                  if (next === getConfig().notify_on_test) return
+                  setConfigValue({ notify_on_test: next })
+                },
+              })}
             />
-          </box>
-          <WifiSwitch
-            active={stcNotifyOnTest}
-            onToggled={(v) => setConfigValue({ notify_on_test: v })}
-          />
-        </box>
+          )}
+        </With>
         <label class="settings-stc-error" label={createComputed(() => lastError() ?? "")} visible={createComputed(() => lastError() !== null)} />
         <button class={createComputed(() => speedTestRunning() ? "settings-stc-run-btn running" : "settings-stc-run-btn")} onClicked={() => { if (!speedTestRunning()) void runSpeedTest("manual") }} canFocus={false}>
           <box spacing={6} halign={Gtk.Align.CENTER}>

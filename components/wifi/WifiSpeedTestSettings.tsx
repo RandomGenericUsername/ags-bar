@@ -1,6 +1,7 @@
 import { Gtk } from "ags/gtk4"
-import { createComputed } from "ags"
-import { WifiSwitch } from "../primitives/WifiSwitch"
+import { With, createComputed } from "ags"
+import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { SwitchRow } from "ags-platform/kit/desktop/panels"
 import { IntervalMsControl } from "./WifiContent"
 import {
   getConfig,
@@ -51,28 +52,42 @@ function SettingsContent() {
       </box>
 
       <box class="wifi-settings-row" spacing={10}>
-        <label class="wifi-settings-name" xalign={0} hexpand label="Auto-run on connect" />
-        <WifiSwitch
-          active={runOnConnect}
-          onToggled={(value) => setConfigValue({ run_on_connect: value })}
-        />
+        <With value={runOnConnect}>
+          {(enabled: boolean) => (
+            <DesktopNodeView
+              node={SwitchRow({
+                id: "panel-wifi-speedtest-on-connect",
+                variant: "settings",
+                label: "Auto-run on connect",
+                value: enabled,
+                onToggled: (next: boolean) => {
+                  if (next === getConfig().run_on_connect) return
+                  setConfigValue({ run_on_connect: next })
+                },
+              })}
+            />
+          )}
+        </With>
       </box>
 
       <box class="wifi-settings-row" spacing={10}>
-        <box orientation={1} spacing={1} hexpand>
-          <label class="wifi-settings-name" xalign={0} label="Notify on each test" />
-          <label
-            class="wifi-settings-help"
-            xalign={0}
-            wrap
-            maxWidthChars={26}
-            label="A card per run, in the notification stack."
-          />
-        </box>
-        <WifiSwitch
-          active={notifyOnTest}
-          onToggled={(value) => setConfigValue({ notify_on_test: value })}
-        />
+        <With value={notifyOnTest}>
+          {(enabled: boolean) => (
+            <DesktopNodeView
+              node={SwitchRow({
+                id: "panel-wifi-speedtest-notify",
+                variant: "settings",
+                label: "Notify on each test",
+                subtitle: "A card per run, in the notification stack.",
+                value: enabled,
+                onToggled: (next: boolean) => {
+                  if (next === getConfig().notify_on_test) return
+                  setConfigValue({ notify_on_test: next })
+                },
+              })}
+            />
+          )}
+        </With>
       </box>
 
       <button

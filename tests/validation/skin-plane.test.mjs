@@ -166,8 +166,8 @@ assert.doesNotMatch(bluetooth, /spacing=\{4\}/);
 const makefile = read("Makefile");
 assert.match(
   makefile,
-  /^AGS_PLATFORM_VERSION := v1\.5\.0$/m,
-  "the platform pin must be the desktop-kit release (v1.5.0), whose bundled icons.json still serves both surfaces and keeps the Generations v3 surface.window contract",
+  /^AGS_PLATFORM_VERSION := v1\.6\.0$/m,
+  "the platform pin must be the desktop-panel release (v1.6.0), whose bundled icons.json still serves both surfaces and keeps the Generations v3 surface.window contract",
 );
 assert.match(
   makefile,

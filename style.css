@@ -87,31 +87,14 @@ window.settings-panel {
 }
 
 /* Mini action tile (Hyprmod) */
-.settings-mini {
-  min-height: 0;
-  padding: 10px;
-  background-color: alpha(@surface_container_high, 0.18);
-  background-image: none;
-  border: 1px solid alpha(@on_surface, 0.10);
-  border-radius: 9px;
-  color: @on_surface;
-  box-shadow: none;
-}
 
-.settings-mini:hover {
-  border-color: @primary;
-}
+
+
 
 /* Hyprmod glyph — bare, no icon box */
-.settings-mini-icon {
-  min-width: 28px;
-  min-height: 28px;
-}
 
-.settings-mini-title {
-  font-size: 12px;
-  font-weight: 600;
-}
+
+
 
 /* App-specific settings rows and actions (the kit owns `.settings-net`). */
 
@@ -330,16 +313,9 @@ window.settings-panel {
 }
 
 /* Empty / inline message states */
-.settings-empty {
-  padding: 18px 10px;
-  font-size: 12px;
-  color: alpha(@on_surface, 0.6);
-}
 
-.settings-message {
-  font-size: 11.5px;
-  color: @tertiary;
-}
+
+
 
 /* ── Wi-Fi redesign ──────────────────────────────────────────────── */
 
@@ -349,54 +325,21 @@ window.settings-panel {
    @on_surface (near-white) plus the allowed black shadow literal. (GTK has
    no `cursor` CSS property, so the insensitive "default cursor" reads via
    the dim alone.) */
-.settings-switch {
-  min-width: 42px;
-  min-height: 24px;
-  padding: 0;
-  border-radius: 12px;
-  background-color: alpha(@on_surface, 0.2);
-  background-image: none;
-  border: none;
-  box-shadow: none;
-  color: @on_surface;
-  transition: background-color 0.2s ease;
-}
-.settings-switch:checked {
-  background-color: @primary;
-  background-image: none;
-}
-.settings-switch slider {
-  min-width: 20px;
-  min-height: 20px;
-  margin: 2px;
-  padding: 0;
-  border-radius: 50%;
-  background-color: @on_surface;
-  background-image: none;
-  border: none;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-  transition: background-color 0.2s ease, margin 0.2s ease;
-}
+
+
+
 .settings-switch:checked slider {
   background-color: @on_surface;
   background-image: none;
 }
-.settings-switch:disabled {
-  opacity: 0.45;
-}
+
 
 /* Connection details block (state-1-connected table) */
-.settings-divider {
-  min-height: 1px;
-  background-color: alpha(@on_surface, 0.06);
-  margin: 4px 0;
-}
+
 .settings-conn-details {
   padding: 6px 16px;
 }
-.settings-detail-row {
-  min-height: 18px;
-}
+
 .settings-detail {
   font-size: 11px;
   color: alpha(@on_surface, 0.5);
@@ -420,40 +363,22 @@ window.settings-panel {
 }
 
 /* Section labels */
-.settings-section-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: alpha(@on_surface, 0.4);
-  padding: 4px 16px;
-}
+
 
 /* Chevron row */
-.settings-chevron-row {
-  padding: 8px 16px;
-}
-.settings-chevron-row:hover {
-  background-color: alpha(@on_surface, 0.05);
-}
+
+
 .settings-chevron-label {
   font-size: 13px;
   color: rgba(255,255,255,0.7);
 }
 
 /* Other networks (collapsible) */
-.settings-other-networks {
-  padding: 4px 0;
-}
+
 
 /* Wi-Fi settings footer row */
-.settings-wifi-settings-row {
-  padding: 10px 16px;
-  border-top: 1px solid alpha(@on_surface, 0.06);
-}
-.settings-wifi-settings-row:hover {
-  background-color: alpha(@on_surface, 0.05);
-}
+
+
 .settings-eye-btn {
   background-color: alpha(@on_surface, 0.06);
   border: 1px solid alpha(@on_surface, 0.12);
@@ -528,25 +453,10 @@ window.settings-panel {
   color: alpha(@on_surface, 0.4);
   padding: 2px 0;
 }
-.settings-chip-row {
-  padding: 2px 0;
-}
-.settings-chip {
-  background-color: alpha(@on_surface, 0.06);
-  border: 1px solid alpha(@on_surface, 0.1);
-  border-radius: 12px;
-  color: alpha(@on_surface, 0.7);
-  font-size: 11px;
-  padding: 2px 10px;
-}
-.settings-chip:hover {
-  border-color: alpha(@on_surface, 0.25);
-}
-.settings-chip.active {
-  background-color: alpha(@primary, 0.2);
-  border-color: @primary;
-  color: @primary;
-}
+
+
+
+
 .settings-stc-run-btn {
   font-size: 11px;
   font-weight: 600;
@@ -619,44 +529,26 @@ window.settings-panel {
    above). The rows sit on dark glass (`alpha(@surface, .94)`), which is why
    the power-mode glyphs are guard-exempt and untinted here (design.md §2.2). */
 
-.battery-header-icon {
-  min-width: 18px;
-  min-height: 18px;
-}
+
 
 /* Tabular figures so the percentage does not shift width as it counts down —
    the header is the one place the number changes every second. */
-.battery-header-pct {
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: alpha(@on_surface, 0.72);
-}
+
 
 /* The hero: the single number the panel exists to answer, so it is the only
    large type on the surface. The `sub` line sits UNDER it rather than beside,
    because the two are one statement ("2h 14m remaining"), and `sub` is the word
    that decides what the number means (charging vs discharging). */
-.battery-hero {
-  padding: 10px 16px 14px 16px;
-}
 
-.battery-hero-primary {
-  font-size: 30px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: @on_surface;
-}
+
+
 
 /* `.sub` is empty when there is a number? No — it is always present. It goes
    empty only in the fallback shape, where `formatBatteryTime` returns a
    capitalised state word as the PRIMARY and no secondary at all; the rule
    below styles whichever word arrives, and the capitalisation (not the CSS) is
    what tells the reader the number is missing (design.md §4.3). */
-.battery-hero-sub {
-  font-size: 12px;
-  color: alpha(@on_surface, 0.62);
-}
+
 
 /* ── the MODE rail — one 72×54 cell per declared mode ─────────────────────
    Three cells, not five: the glyph lives on the MODE, and the tiers a mode
@@ -719,31 +611,13 @@ window.settings-panel {
    hairline, radius 7, 11/600. `.sel` swaps the border to the row-selected
    role and adds a faint @primary wash — two channels, so colour is never
    alone, and no new hue. */
-.battery-variant {
-  padding: 2px 16px 8px 16px;
-}
 
-.battery-variant-opt {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  padding: 4px 10px;
-  border: 1px solid alpha(@on_surface, 0.26);
-  border-radius: 7px;
-  background-color: transparent;
-  background-image: none;
-  box-shadow: none;
-  color: @on_surface;
-}
 
-.battery-variant-opt:hover {
-  border-color: @primary;
-}
 
-.battery-variant-opt.sel {
-  border-color: @primary;
-  background-color: alpha(@primary, 0.18);
-}
+
+
+
+
 
 .battery-variant-opt:disabled {
   opacity: 0.5;
@@ -822,16 +696,14 @@ window.wifi-popup {
   padding: 8px 8px 8px 12px;
   border-bottom: 1px solid alpha(@on_surface, 0.07);
 }
-.wifi-head-id, .wifi-head-text { min-width: 0; }
+
 .wifi-head-glyph {
   min-width: 34px;
   min-height: 34px;
   color: alpha(@on_surface, 0.62);
 }
-.wifi-head-glyph.is-connected {
-  color: @primary;
-}
-.wifi-head-glyph.is-off { opacity: 0.55; }
+
+
 .wifi-head-glyph-image {
   min-width: 19px;
   min-height: 19px;
@@ -839,9 +711,9 @@ window.wifi-popup {
      is the mock's bare Wi-Fi mark. */
   margin: 7px;
 }
-.wifi-head-title { font-size: 15px; font-weight: 650; }
-.wifi-head-sub { font-size: 11.5px; color: alpha(@on_surface, 0.62); }
-.wifi-head-actions { min-width: 0; }
+
+
+
 .wifi-gear, .wifi-scan, .wifi-nearby-toggle, .wifi-notice-dismiss, .wifi-pw-reveal, .wifi-foot-row, .wifi-row, .wifi-run-btn, .wifi-empty-action, .wifi-btn, .wifi-run-now {
   background-image: none;
   box-shadow: none;
@@ -1050,7 +922,7 @@ window.wifi-popup {
 .wifi-spinner { min-width: 14px; min-height: 14px; color: @primary; }
 
 /* Empty network state */
-.wifi-empty-state { padding: 26px 24px 22px; }
+
 .wifi-empty-action {
   min-height: 40px;
   margin-top: 14px;
@@ -1217,17 +1089,17 @@ window.bluetooth-popup {
   padding: 9px 16px;
   border-bottom: 1px solid alpha(@on_surface, 0.07);
 }
-.bt-head-text { min-width: 0; }
+
 .bt-head-glyph {
   min-width: 20px;
   min-height: 26px;
   color: @primary;
 }
 .bt-head-glyph.is-off { color: alpha(@on_surface, 0.4); }
-.bt-head-glyph-image { min-width: 20px; min-height: 26px; }
-.bt-head-title { font-size: 15px; font-weight: 650; }
-.bt-head-sub { font-size: 11px; color: alpha(@on_surface, 0.62); }
-.bt-head-actions { min-width: 0; }
+
+
+
+
 
 /* Scroll + section rhythm */
 .bt-scroll, .bt-scroll viewport, .bt-scroll-body, .bt-device-area,

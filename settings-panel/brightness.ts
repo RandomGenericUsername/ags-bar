@@ -1,20 +1,24 @@
-import { Accessor, createEffect, createState, onCleanup } from "ags"
+import { createEffect, createState, onCleanup } from "ags"
 import { execAsync } from "ags/process"
 import { interval } from "ags/time"
-import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
-import { resolveVariant } from "../../lib/icons"
-import { LevelSlider } from "../primitives/LevelSlider"
 
 /**
- * Display brightness.
+ * Display brightness (REQ-031).
+ *
+ * DATA ONLY: the settings surface renders it through the platform kit's
+ * `SliderControl`; this module owns the reading, the optimistic write and the
+ * visibility-gated poll. It used to live in a bespoke slider widget
+ * (`components/sliders/BrightnessSlider.tsx`), which duplicated the kit's
+ * level control.
  *
  * No Astal brightness binding is assumed: reads/writes go through the
  * provisioned `brightnessctl`. The value is optimistic on change and refreshed
- * by an interval that only runs while `visible` is true — the host owns
- * polling policy, so any embedder (panel, popover) can drive it.
+ * by an interval that only runs while the settings surface is visible.
  */
 
 const [brightness, setBrightness] = createState(0)
+
+export { brightness }
 
 let timer: { cancel: () => void } | null = null
 
@@ -31,7 +35,7 @@ function parseBrightness(out: string): number {
   return 0
 }
 
-function refreshBrightness() {
+export function refreshBrightness(): void {
   execAsync(["brightnessctl", "-m"])
     .then((out) => setBrightness(parseBrightness(out)))
     .catch(() => {
@@ -39,7 +43,7 @@ function refreshBrightness() {
     })
 }
 
-function writeBrightness(value: number) {
+export function writeBrightness(value: number): void {
   const next = Math.max(1, Math.min(100, Math.round(value)))
   if (next === Math.round(brightness())) return
   setBrightness(next)
@@ -48,7 +52,8 @@ function writeBrightness(value: number) {
   })
 }
 
-export function BrightnessSlider({ visible }: { visible: Accessor<boolean> }) {
+/** Poll only while the settings surface is on screen. */
+export function attachBrightnessPoll(visible: () => boolean): void {
   createEffect(() => {
     const shown = visible()
     if (timer) {
@@ -66,27 +71,4 @@ export function BrightnessSlider({ visible }: { visible: Accessor<boolean> }) {
       timer = null
     }
   })
-
-  return (
-    <LevelSlider
-      leading={
-        <image
-          class="settings-slider-icon"
-          pixel_size={16}
-          // The slider is mounted only by the settings panel, whose surface is
-          // dark glass (`.settings-surface`, alpha(@surface,.94)); the group's
-          // `wallpaper` default stays the runtime's own render pass. The glyph
-          // declares the surface it PAINTS on, not the group's default.
-          $={(self) =>
-            self.set_from_file(resolveVariant("brightness", PANEL_ICON_SURFACE, "default") ?? "")
-          }
-        />
-      }
-      value={brightness}
-      min={1}
-      max={100}
-      step={1}
-      onChange={writeBrightness}
-    />
-  )
 }

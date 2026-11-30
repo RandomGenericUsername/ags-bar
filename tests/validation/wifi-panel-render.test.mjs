@@ -75,7 +75,7 @@ check("header is persistent and carries glyph/title/status/switch/gear", () => {
   for (const needle of [
     'class="wifi-head-title"',
     'class="wifi-head-sub"',
-    "WifiSwitch",
+    "SwitchControl",
     'class={createComputed(() => settingsOpen() ? "wifi-gear is-active" : "wifi-gear")}',
   ]) {
     assert.ok(panel.includes(needle), `header is missing ${needle}`)
@@ -174,8 +174,8 @@ check("settings surface is a sibling, reuses the shipped controls, and does not 
     "IntervalMsControl",
     "setConfigValue",
     "runSpeedTest",
-    'label="Auto-run on connect"',
-    'label="Notify on each test"',
+    'label: "Auto-run on connect"',
+    'label: "Notify on each test"',
     '"Run now"',
     "new Gtk.Popover",
   ]) {
