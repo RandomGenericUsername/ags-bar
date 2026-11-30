@@ -1,7 +1,6 @@
 import { execAsync } from "ags/process"
 import type { BarWidgetSpec } from "../../kit/widget"
-import { iconByStateKey } from "ags-platform/adapters/icon"
-import { BAR_ICON_SURFACE } from "../icon-provider"
+import { widgetIconByStateKey } from "../layout-table"
 
 /**
  * Status-bar power menu launcher, expressed as a widget descriptor.
@@ -14,7 +13,7 @@ export const powerMenuWidget: BarWidgetSpec<undefined> = {
   id: "power-menu",
   read: () => undefined,
   class: "power-menu-widget",
-  icon: iconByStateKey("power-menu", BAR_ICON_SURFACE, () => "default"),
+  icon: widgetIconByStateKey("power-menu", () => "default"),
   primary: () => {
     // Deliberately NOT routed through the scoped launcher: wlogout is a
     // transient logout overlay whose lifetime is the logout action itself, not

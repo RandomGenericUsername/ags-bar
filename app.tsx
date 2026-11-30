@@ -19,6 +19,7 @@ import { closeBatteryPopup } from "./components/battery/state"
 import { closeWifiPopup } from "./components/wifi/state"
 import { appearance } from "./lib/appearance"
 import { captureClusterIpc } from "./lib/capture-cluster-ipc"
+import { startBarLayoutEmitter } from "./bar/descriptor"
 import "./overlays"
 
 /**
@@ -187,6 +188,10 @@ app.start({
     // indicators and the popup, so every audio surface observes the same
     // session. Created before the monitor loop because the bar consumes it too.
     const audio = audioPanelBinding()
+    // Declare the REAL bar to the Icon Workbench (apps do not import apps).
+    // The descriptor is emitted from the same table the bar renders from and
+    // refreshed as readings move; see bar/layout-table.ts.
+    startBarLayoutEmitter(audio)
     for (const monitor of app.get_monitors()) {
       addWindow(Bar(monitor, audio))
     }

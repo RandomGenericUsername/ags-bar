@@ -33,6 +33,19 @@ export function isBluetoothItem(item: TrayItem): boolean {
   return itemIdentity(item).includes("blueman")
 }
 
+/**
+ * The tray items the bar actually shows: nm-applet is merged into the Network
+ * widget and blueman duplicates the bar's own Bluetooth indicator, so both are
+ * dropped. The tray widget renders this and the layout descriptor's visibility
+ * rule counts it — one filter, so "the tray has items" cannot disagree with
+ * what is painted.
+ */
+export function visibleTrayItems(): TrayItem[] {
+  return (tray.get_items() as TrayItem[]).filter(
+    (item) => !isNetworkItem(item) && !isBluetoothItem(item),
+  )
+}
+
 export function findNetworkItem(): TrayItem | null {
   return (tray.get_items() as TrayItem[]).find(isNetworkItem) ?? null
 }

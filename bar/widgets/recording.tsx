@@ -41,7 +41,7 @@ const RETRY_DELAYS = [250, 1000, 2000]
 const DEBOUNCE_MS = 100
 const EDGE = "top" as const
 
-function recordingState(payload: Record<string, unknown>): RecordingState {
+export function recordingState(payload: Record<string, unknown>): RecordingState {
   const next = payload.state
   return next === "recording" || next === "paused" ? next : "idle"
 }

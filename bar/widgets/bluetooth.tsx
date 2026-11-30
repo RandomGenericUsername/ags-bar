@@ -1,7 +1,7 @@
-import { iconByStateKey } from "ags-platform/adapters/icon"
-import { BAR_ICON_SURFACE } from "../icon-provider"
 import { overlays } from "../../kit/overlay"
 import type { DescriptorSpec } from "../../kit/widget"
+import { widgetIconByStateKey } from "../layout-table"
+import { bluetoothStateKey } from "../../lib/bluetooth-icon"
 import { createBluetoothReadModel } from "../../domains/bluetooth/astal"
 import type { BluetoothReading } from "../../domains/bluetooth/read-model"
 import { bluetoothPopupVisible } from "../../components/bluetooth/state"
@@ -25,14 +25,6 @@ interface BluetoothWidgetState extends BluetoothReading {
   open: boolean
 }
 
-function bluetoothStateKey(powered: boolean): string {
-  // NOTE the keys: `bluetooth-on` / `bluetooth-off`, NOT bare `on` / `off`.
-  // YAML 1.1 resolves a bare `on:`/`off:` key to a boolean, so the manifest
-  // comes out of the parser with `True`/`False` keys and every lookup would
-  // miss silently. Do not "simplify" these to match the variant names.
-  return powered ? "bluetooth-on" : "bluetooth-off"
-}
-
 export function createBluetoothWidget(): DescriptorSpec<BluetoothWidgetState> {
   const reading = createBluetoothReadModel()
 
@@ -43,7 +35,7 @@ export function createBluetoothWidget(): DescriptorSpec<BluetoothWidgetState> {
     // the shell's `createComputed`, so the class updates on open/close.
     read: () => ({ ...reading(), open: bluetoothPopupVisible() }),
     tooltip: () => "Bluetooth",
-    icon: iconByStateKey("bluetooth", BAR_ICON_SURFACE, (s: BluetoothWidgetState) =>
+    icon: widgetIconByStateKey("bluetooth", (s: BluetoothWidgetState) =>
       bluetoothStateKey(s.powered),
     ),
     stateClass: (s) => (s.open ? "bluetooth-open" : null),

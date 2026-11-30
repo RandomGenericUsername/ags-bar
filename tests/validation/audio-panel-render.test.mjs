@@ -223,12 +223,13 @@ check("the tray dropdown is a registered overlay with catcher + panel windows", 
 check("the media strip is declared, placed and rendered", () => {
   const manifest = read(join(AGS, "bar/bar-manifest.ts"));
   assert.match(manifest, /id:\s*"media-strip"/, "bar-manifest has no media-strip capability");
-  const layout = read(join(AGS, "bar/layout.default.ts"));
-  const end = layout.slice(layout.indexOf("end: ["));
-  const stripAt = end.indexOf('{ id: "media-strip" }');
-  const trayAt = end.indexOf('{ id: "tray" }');
-  assert.ok(stripAt >= 0, "the default layout does not place media-strip");
+  const table = read(join(AGS, "bar/layout-table.ts"));
+  const stripAt = table.indexOf('id: "media-strip"');
+  const trayAt = table.indexOf('id: "tray"');
+  assert.ok(stripAt >= 0, "the layout table does not place media-strip");
   assert.ok(trayAt > stripAt, "media-strip must sit before the tray slot");
+  const layout = read(join(AGS, "bar/layout.default.ts"));
+  assert.match(layout, /BAR_LAYOUT_TABLE/, "the default layout is not derived from the table");
   const registry = read(join(AGS, "bar/registry.ts"));
   assert.match(registry, /widgets\.set\("media-strip"/, "the registry does not render media-strip");
   const widget = read(join(AGS, "bar/widgets/media.tsx"));

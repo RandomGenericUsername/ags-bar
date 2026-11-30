@@ -2,7 +2,8 @@ import GLib from "gi://GLib?version=2.0"
 import { createState } from "ags"
 import type { RichWidgetSpec } from "../../kit/widget"
 
-function formatTime(): string {
+/** The current wall-clock text, shared by the clock widget and the descriptor. */
+export function formatClockTime(): string {
   const now = GLib.DateTime.new_now_local()
   return now.format("%H:%M") ?? ""
 }
@@ -17,11 +18,11 @@ export interface ClockState {
   readonly time: string
 }
 
-const [time, setTime] = createState(formatTime())
+const [time, setTime] = createState(formatClockTime())
 const [date, setDate] = createState(formatDate())
 
 GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-  setTime(formatTime())
+  setTime(formatClockTime())
   setDate(formatDate())
   return true
 })

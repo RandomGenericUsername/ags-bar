@@ -1,11 +1,10 @@
 import { Gtk } from "ags/gtk4"
 import { createComputed, createEffect } from "ags"
-import { iconByStateKey } from "ags-platform/adapters/icon"
-import { BAR_ICON_SURFACE } from "../icon-provider"
 import { resolveIcon } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { applyIconSource } from "../../kit/widget"
 import type { DescriptorSpec, RichWidgetSpec } from "../../kit/widget"
+import { widgetIconByStateKey, widgetIconSize } from "../layout-table"
 import { overlays } from "../../kit/overlay"
 import {
   projectBarIndicators,
@@ -49,10 +48,10 @@ import type { AudioPanelBinding } from "../../audio/AudioPopup"
  * maps it to a variant and the registry maps the variant to art. A key with no
  * table entry blanks rather than throwing.
  */
-const outputIcon = iconByStateKey("volume", BAR_ICON_SURFACE, (s: BarIndicatorState) =>
+const outputIcon = widgetIconByStateKey("audio-output", (s: BarIndicatorState) =>
   volumeStateKey(s.output.muted, s.output.level),
 )
-const micIcon = iconByStateKey("microphone", BAR_ICON_SURFACE, (s: BarIndicatorState) =>
+const micIcon = widgetIconByStateKey("audio-mic", (s: BarIndicatorState) =>
   microphoneStateKey(s.mic.variant),
 )
 
@@ -100,7 +99,7 @@ export function createAudioMicWidget(
     content: () => (
       <box class="audio-mic-wrap">
         <image
-          pixel_size={28}
+          pixel_size={widgetIconSize("audio-mic")}
           class="widget-icon"
           $={(self) => {
             createEffect(() => {

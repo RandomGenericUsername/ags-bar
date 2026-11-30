@@ -1,8 +1,7 @@
-import { iconByStateKey } from "ags-platform/adapters/icon"
-import { BAR_ICON_SURFACE } from "../icon-provider"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { overlays } from "../../kit/overlay"
 import type { DescriptorSpec } from "../../kit/widget"
+import { widgetIconByStateKey, widgetIconSize } from "../layout-table"
 import { batteryStateKey } from "../../components/battery/battery-icon"
 import {
   formatBatteryStatusLine,
@@ -35,9 +34,8 @@ const NO_PERCENTAGE = "—"
  * and the registry maps the variant to art. A key with no table entry blanks
  * rather than throwing.
  */
-const batteryIcon = iconByStateKey(
+const batteryIcon = widgetIconByStateKey(
   "battery",
-  BAR_ICON_SURFACE,
   (s: BatteryReading) => batteryStateKey(s.percentage, s.charging),
 )
 
@@ -48,7 +46,7 @@ export function createBatteryWidget(): DescriptorSpec<BatteryReading> {
     id: "battery",
     read: () => reading(),
     class: "battery-widget",
-    pixelSize: 36,
+    pixelSize: widgetIconSize("battery"),
     visible: (s) => s.isPresent,
     tooltip: (s) => {
       // Both halves of this line are presentation decisions, made in

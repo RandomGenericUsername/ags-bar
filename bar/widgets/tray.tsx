@@ -4,10 +4,9 @@ import { createBinding, createState } from "ags"
 import { BAR_ICON_SURFACE } from "../../bar/icon-provider"
 import { resolveVariant } from "../../lib/icons"
 import {
-  isBluetoothItem,
-  isNetworkItem,
   popupItemMenu,
   tray,
+  visibleTrayItems,
   type TrayItem as Item,
 } from "../../lib/status-notifier"
 import type { ForeignCollectionSpec } from "../../kit/widget"
@@ -95,8 +94,7 @@ export function createTrayWidget(): ForeignCollectionSpec<Item, readonly Item[]>
   //: nm-applet is merged into NetworkStatus and blueman-applet is a duplicate of
   //: the bar's own Bluetooth indicator — both are dropped, everything else
   //: keeps its native tray slot.
-  const visible = (): Item[] =>
-    (tray.get_items() as Item[]).filter((item) => !isNetworkItem(item) && !isBluetoothItem(item))
+  const visible = (): Item[] => visibleTrayItems()
   const [items, setItems] = createState<Item[]>(visible())
   const refresh = () => setItems(visible())
   tray.connect("item-added", refresh)
