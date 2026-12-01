@@ -61,6 +61,11 @@ mode=restart  holdsUnsavedState=false
   `PANEL_TABLE` (every panel/popup the bar can open: trigger `nodeId`, open-state
   key, parent, width, visibility, header, sections/controls/slots, footer) and
   `PANEL_LAYOUT_TABLE` (the settings main-view rows it projects into it).
+  A bar-level trigger `nodeId` is the EMITTED descriptor slot id
+  (`bar-settings`/`bar-network`/`bar-bluetooth`/`bar-battery`/`bar-audio`/
+  `bar-media`), never the layout-table id; in-panel popovers trigger from a
+  control id inside their owner (`panel-audio-gear`, `panel-wifi-popup-gear`).
+  Do not reintroduce a consumer-side trigger→slot alias.
   `buildDescriptor`/`buildKitDescriptor` emit `panels` + `state` from it; the
   live settings stack, subview header, battery popup and in-panel popovers
   render through `ags-platform/kit/desktop/panels` with app handlers. Do not
@@ -94,12 +99,22 @@ AD-37: installed tags are immutable and writable state lives under XDG.
   it from the app.
 - **Icons.** The icon SOURCE is the runtime-emitted consumer manifest
   `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` (`schemaVersion: 2`),
-  loaded through the platform's pure seam (`readIconManifest`/`readIconGroup`)
-  in `lib/icons.ts`, with the platform's bundled `registryProvider` as the
-  startup fallback (fresh install / pre-converge: degrade, never crash). Every
-  call site names `(group, surface)` — `wallpaper` on the bar, `dark-glass` in
-  the panels — and a state key resolves through `bar_mappings.states`
-  unchanged. No `system-*` rows and no variant-name string surgery.
+  read through `ags-platform/adapters/icon-runtime` (`runtimeResolveIcon`/
+  `runtimeResolveVariant`, REQ-153) by the thin binding in `lib/icons.ts`, with
+  the platform's bundled `registryProvider` as the startup fallback (fresh
+  install / pre-converge: degrade, never crash). Do NOT re-add a local manifest
+  reader. Every call site names `(group, surface)` — `wallpaper` on the bar,
+  `dark-glass` in the panels — and a state key resolves through
+  `bar_mappings.states` unchanged. No `system-*` rows and no variant-name
+  string surgery.
+- **Icon inventory is generated, not hand-listed.** `bar/capabilities.ts` is
+  the capability source; `bar/bar-manifest.generated.ts` (the icon-group set +
+  `bar_mappings.states` vocabulary) and the root `icon-consumers.yaml`
+  (`version: 1`, `id: bar`, `Bar`/`Panels` categories) are produced by
+  `node scripts/gen-bar-manifest.mjs` from the capability declarations, the
+  layout/panel tables and the bundled `icons.json`. `make icons-check`
+  (`--check`) fails on any drift. Never hand-edit either artifact; extend the
+  table/capability and regenerate.
 - The repo `icons.json` stays a build/install artifact: it is the pinned
   platform's `icons.json` **byte for byte** (AD-37). Provisioning verifies it;
   no second producer, and the app never writes it.
@@ -151,14 +166,17 @@ no self-hosted runner and no CI secret dependency.
   install-time/state documentation and the platform `checkAppRepo` gate.
 - `make drift` — vendored generated contract + shared event client against the
   canonical `contracts` tuple.
+- `make icons-check` — regenerates the manifest/consumer declaration in memory
+  and fails if either committed artifact differs (REQ-154).
 - `make typecheck` — LOCAL: needs `ags` on PATH plus GIR/Astal; generates
   machine-specific `@girs/` and `env.d.ts` (gitignored).
 - `make bundle` — LOCAL: `ags bundle app.tsx build/ags-bar.js`.
 - `make gates` — all of the above.
 
-The program tuple is `ags-platform` v1.6.0 (desktop kit + panels) / `contracts` v0.12.0, local-only in
-this run. `.dev/` is gitignored; never commit a fetched platform,
-`node_modules/`, `@girs/`, generated `tsconfig.json` or bundle output.
+The program tuple is `ags-platform` v1.8.1 (runtime icons + consumer
+declarations) / `contracts` v0.12.0, local-only in this run. `.dev/` is
+gitignored; never commit a fetched platform, `node_modules/`, `@girs/`,
+generated `tsconfig.json` or bundle output.
 
 ## 6. Release
 
