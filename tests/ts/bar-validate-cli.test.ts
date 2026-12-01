@@ -74,7 +74,7 @@ test("a bad icons artifact exits 1", () => {
   const icons = writeJson(dir, "icons.json", {})
   const result = runCli(["--icons", icons, "--layout", layout])
   assert.equal(result.code, 1)
-  assert.match(result.stderr, /missing-icon-key/)
+  assert.match(result.stderr, /missing-icon-group/)
 })
 
 test("missing flags exit 2 with usage", () => {

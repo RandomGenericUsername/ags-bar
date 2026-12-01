@@ -136,20 +136,23 @@ test("missing-icon-key: a state mapping to a missing variant is an error", () =>
   assert.equal(result.issues[0].iconState, "volume-max")
 })
 
-test("missing-icon-key: groups declaring no states are exempt", () => {
+test("missing-icon-key: groups declaring no states skip the state-key check", () => {
   const groups: IconGroupDecl[] = [{ name: "btop", states: [] }]
   assert.equal(validateIcons(artifact(), groups).ok, true)
-  // Even a wholly absent artifact entry is fine for an exempt group.
-  assert.equal(validateIcons({}, groups).ok, true)
+  // ...but the group itself must still exist (REQ-154).
+  const absent = validateIcons({}, groups)
+  assert.equal(absent.ok, false)
+  assert.deepEqual(codes(absent.issues), ["missing-icon-group"])
 })
 
-test("missing-icon-key: a wholly absent group reports every declared state", () => {
+test("missing-icon-group: a wholly absent group is one group error, not N key errors", () => {
   const groups: IconGroupDecl[] = [
     { name: "microphone", states: ["microphone-mic-on", "microphone-mic-off"] },
   ]
   const result = validateIcons({}, groups)
   assert.equal(result.ok, false)
-  assert.deepEqual(codes(result.issues), ["missing-icon-key", "missing-icon-key"])
+  assert.deepEqual(codes(result.issues), ["missing-icon-group"])
+  assert.equal(result.issues[0]?.iconGroup, "microphone")
 })
 
 test("missing-icon-key: undeclared artifact groups are out of scope", () => {

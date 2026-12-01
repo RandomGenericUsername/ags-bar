@@ -8,11 +8,11 @@ import {
   resolveIconSource,
   type IconSurface,
 } from "ags-platform/ports/icon-source"
+import { createManifestIconProvider } from "ags-platform/ports/icon-provider"
 import {
   BAR_ICON_SURFACE,
   PANEL_ICON_SURFACE,
-  createManifestIconProvider,
-} from "../../bar/icon-provider.ts"
+} from "../../lib/icon-surfaces.ts"
 import {
   volumeStateKey,
   microphoneStateKey,

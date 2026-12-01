@@ -9,7 +9,7 @@ import type { PlayerCapabilities } from "../../audio/domain/audio-model.ts"
 import {
   BAR_ICON_SURFACE,
   PANEL_ICON_SURFACE,
-} from "../../bar/icon-provider.ts"
+} from "../../lib/icon-surfaces.ts"
 
 /**
  * REQ-027 — fixed transport zones.

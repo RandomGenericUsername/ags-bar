@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { iconByVariant } from "ags-platform/ports/icon-source"
-import { BAR_ICON_SURFACE } from "../../bar/icon-provider.ts"
+import { BAR_ICON_SURFACE } from "../../lib/icon-surfaces.ts"
 import type {
   BarContext,
   BarWidgetSpec,

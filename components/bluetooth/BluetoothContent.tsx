@@ -1,7 +1,7 @@
 import { Accessor, createComputed, createEffect, createState, For } from "ags"
 import { Gtk } from "ags/gtk4"
 import Pango from "gi://Pango?version=1.0"
-import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
 import { appearance } from "../../lib/appearance"
 import { launchScopedApp } from "../../lib/scopedLauncher"

@@ -41,6 +41,7 @@ export type IssueCode =
   | "unknown-widget"
   | "duplicate-widget"
   | "unknown-param"
+  | "missing-icon-group"
   | "missing-icon-key"
   | "unknown-schema-version"
 
@@ -181,13 +182,16 @@ function variantNames(entry: unknown): ReadonlySet<string> {
  * Validate the icons artifact against the icon-group declarations.
  *
  * `artifact` is the parsed `icons.json` top level (group names to group
- * objects; non-group keys such as `schemaVersion` are ignored). Only groups
- * declaring a non-empty `states` list are checked — groups the bar addresses
- * by variant directly (launchers, tray) declare none and are exempt. For a
- * checked group every declared state key must map to a variant that exists;
- * a missing key and a key mapping to a missing variant are both
- * `missing-icon-key` (error). Artifact groups with no declaration are out of
- * scope (e.g. `power-mode`, panel-only) and never reported.
+ * objects; non-group keys such as `schemaVersion` are ignored).
+ *
+ * EVERY declared group must exist in the artifact (`missing-icon-group`),
+ * because a group the code draws but the deployed artifact omits blanks that
+ * glyph. Groups declaring a non-empty `states` list are checked further: every
+ * declared state key must map to a variant that exists; a missing key and a key
+ * mapping to a missing variant are both `missing-icon-key` (error). Groups the
+ * bar addresses by variant directly carry an empty `states` list and are exempt
+ * from the STATE check only. Artifact groups with no declaration are out of
+ * scope (e.g. corpus groups another app owns) and never reported.
  */
 export function validateIcons(
   artifact: Readonly<Record<string, unknown>>,
@@ -195,8 +199,17 @@ export function validateIcons(
 ): ValidationResult {
   const issues: BarIssue[] = []
   for (const group of groups) {
-    if (group.states.length === 0) continue
     const entry = artifact[group.name]
+    if (entry === null || typeof entry !== "object") {
+      issues.push({
+        severity: "error",
+        code: "missing-icon-group",
+        message: `icon group "${group.name}" is not declared by the artifact`,
+        iconGroup: group.name,
+      })
+      continue
+    }
+    if (group.states.length === 0) continue
     const table = stateTable(entry)
     const variants = variantNames(entry)
     for (const state of group.states) {

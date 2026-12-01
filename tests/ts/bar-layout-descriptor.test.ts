@@ -122,8 +122,25 @@ test("the wire shape matches the workbench contract", () => {
   const descriptor = buildDescriptor(sampleState())
   const bar = descriptor.bar
 
-  assert.deepEqual(bar[0], { kind: "workspaces", inert: true })
-  assert.deepEqual(bar[1], { kind: "clock", text: "20:14", inert: true })
+  assert.deepEqual(bar[0], { kind: "workspaces", count: 5, active: 1, inert: true })
+  assert.deepEqual(bar[1], { kind: "clock", text: "20:14", date: "2026-11-30", inert: true })
+
+  const media = bar.find((entry) => entry.kind === "media") as {
+    slot: string
+    slots: ReadonlyArray<{ group: string; surface: string; stateKey: string }>
+  }
+  assert.equal(media.slot, "bar-media")
+  assert.deepEqual(
+    media.slots.map((slot) => `${slot.group}/${slot.stateKey}@${slot.surface}`),
+    [
+      "app-icons/generic@dark-glass",
+      "media-controls/shuffle-active@wallpaper",
+      "media-transport/previous@wallpaper",
+      "media-transport-panel/pause@wallpaper",
+      "media-transport/next@wallpaper",
+      "media-controls/repeat@wallpaper",
+    ],
+  )
 
   const battery = bar.find(
     (entry) => "slot" in entry && entry.slot === "bar-battery",

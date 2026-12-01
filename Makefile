@@ -1,23 +1,25 @@
-.PHONY: help platform-dev contracts-dev deps test-deps types test conformance drift ci bundle typecheck gates clean
+.PHONY: help platform-dev contracts-dev deps test-deps types test conformance drift ci bundle typecheck gates icons icons-check clean
 
-# The program tuple this app builds/tests against (AD-31/AD-34). v1.6.0 adds
-# the shared desktop PANEL layer (REQ-151): `kit/desktop/panels/*` — the panel
-# shells, rows, controls and the one `renderDesktopPanel(s)` path — plus
+# The program tuple this app builds/tests against (AD-31/AD-34). v1.8.1 adds
+# the RUNTIME icon source and the consumer-declaration contract: the GLib
+# adapter `adapters/icon-runtime` (`runtimeIconProvider`/`runtimeResolveIcon`/
+# `runtimeResolveVariant`, REQ-153) and `ports/icon-consumers`
+# (`readIconConsumerDeclaration`/`lintIconConsumers`, REQ-152/BUG-005). The bar
+# binds `lib/icons.ts` to that adapter (REQ-154) and emits its generated
+# `icon-consumers.yaml` from the same table walk. v1.6.0 added the shared
+# desktop PANEL layer (REQ-151): `kit/desktop/panels/*` — the panel shells,
+# rows, controls and the one `renderDesktopPanel(s)` path — plus
 # `DesktopBarDescriptor.panels`. The bar renders its settings panel, subview
 # header, battery popup and the in-panel popovers through that layer and emits
-# the whole panel inventory in its descriptor (REQ-031). v1.5.0 added the
-# shared desktop kit (REQ-022/REQ-030): `kit/desktop/{descriptor,views,
-# render,style.css}` — the bar descriptor, the presentational bar components
-# and their one AGS host adapter. v1.4.1 (the surface-aware icon contract, REQ-149) is
-# unchanged beneath it: `iconByStateKey`/`iconByVariant` take the ICON SURFACE,
-# the manifest gate requires schema_major 2, a styled group resolves
-# `surface_styles[surface]`, and `brightness` plus the `media-*` groups serve
-# both `wallpaper` and `dark-glass`. The Generations-v3 `surface.window` role
-# (contracts v0.12.0) is unused here: this bar's overlays stay on
-# `surface.panel` (doc 113 W-10).
+# the whole panel inventory in its descriptor (REQ-031). The surface-aware icon
+# contract (REQ-149) is unchanged beneath it: `iconByStateKey`/`iconByVariant`
+# take the ICON SURFACE, the manifest gate requires schema_major 2, and
+# `brightness` plus the `media-*` groups serve both `wallpaper` and
+# `dark-glass`. The Generations-v3 `surface.window` role (contracts v0.12.0) is
+# unused here: this bar's overlays stay on `surface.panel` (doc 113 W-10).
 # Both are LOCAL-ONLY in this run: local gates symlink them from .dev/
 # (gitignored), CI checks out the tags explicitly once published.
-AGS_PLATFORM_VERSION := v1.6.0
+AGS_PLATFORM_VERSION := v1.8.1
 CONTRACTS_VERSION := v0.12.0
 AGS_PLATFORM_REPO := https://github.com/RandomGenericUsername/ags-platform.git
 AGS_PLATFORM_DEV ?=
@@ -35,11 +37,13 @@ help:
 	@echo "make drift        generated contract + shared client <-> contracts gate"
 	@echo "make typecheck    desktop-stack tsc gate (LOCAL; needs ags + GIR)"
 	@echo "make bundle       ags bundle smoke build (LOCAL; needs ags)"
-	@echo "make ci           stock-runner gate: test + conformance + drift"
-	@echo "make gates        all gates: test + conformance + drift + bundle + typecheck"
+	@echo "make ci           stock-runner gate: test + conformance + drift + icons-check"
+	@echo "make gates        all gates: test + conformance + drift + icons-check + bundle + typecheck"
+	@echo "make icons        regenerate bar/bar-manifest.generated.ts + icon-consumers.yaml"
+	@echo "make icons-check  fail when the generated icon artifacts are stale"
 	@echo ""
 	@echo "Local-only tuple: put checkouts/symlinks at"
-	@echo "  .dev/ags-platform/v1.6.0  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
+	@echo "  .dev/ags-platform/v1.8.1  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
 	@echo "  .dev/contracts/v0.12.0    (or CONTRACTS_ROOT=/path/to/contracts)"
 
 # The platform shortcut. It MUST point outside node_modules: Node refuses to
@@ -143,7 +147,20 @@ drift: platform-dev contracts-dev
 	CONTRACTS_REPO="$(CONTRACTS_ROOT)" node tests/contract-drift.mjs
 
 # Stock-runner gate: exactly what CI runs. No AGS, no GTK, no generated GIR.
-ci: test conformance drift
+ci: test conformance drift icons-check
+
+# The two generated icon artifacts, from ONE table walk (REQ-154). The
+# generator reads the capability declarations + layout/panel tables and the
+# bundled icons.json; `--check` is the drift gate a hand edit cannot pass.
+icons: platform-dev
+	@command -v node >/dev/null || { echo "FAIL: icons: node is not on PATH" >&2; exit 1; }
+	@echo "==> icons: node scripts/gen-bar-manifest.mjs"
+	node scripts/gen-bar-manifest.mjs
+
+icons-check: platform-dev
+	@command -v node >/dev/null || { echo "FAIL: icons-check: node is not on PATH" >&2; exit 1; }
+	@echo "==> icons-check: node scripts/gen-bar-manifest.mjs --check"
+	node scripts/gen-bar-manifest.mjs --check
 
 # AGS bundle smoke build. This catches an esbuild resolution/import error that
 # the pure tests cannot see; it is a LOCAL gate because it needs the ags CLI.
@@ -179,7 +196,7 @@ typecheck: deps types platform-dev
 	echo "    OK: 0 errors in the ags-bar tree"; \
 	rm -f "$$log"
 
-gates: test conformance drift bundle typecheck
+gates: test conformance drift icons-check bundle typecheck
 
 clean:
 	@rm -rf build

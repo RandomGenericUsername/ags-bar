@@ -221,8 +221,10 @@ check("the tray dropdown is a registered overlay with catcher + panel windows", 
 });
 
 check("the media strip is declared, placed and rendered", () => {
-  const manifest = read(join(AGS, "bar/bar-manifest.ts"));
-  assert.match(manifest, /id:\s*"media-strip"/, "bar-manifest has no media-strip capability");
+  // REQ-154 split the capability declarations out of bar-manifest.ts so the
+  // generator can read them before the generated icon table exists.
+  const manifest = read(join(AGS, "bar/capabilities.ts"));
+  assert.match(manifest, /id:\s*"media-strip"/, "bar capabilities have no media-strip declaration");
   const table = read(join(AGS, "bar/layout-table.ts"));
   const stripAt = table.indexOf('id: "media-strip"');
   const trayAt = table.indexOf('id: "tray"');

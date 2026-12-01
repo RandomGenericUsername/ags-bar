@@ -2,7 +2,7 @@ import { Fragment, Accessor, With, createComputed, createEffect, createState, Fo
 import GLib from "gi://GLib?version=2.0"
 import Pango from "gi://Pango?version=1.0"
 import { Gtk } from "ags/gtk4"
-import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { wifiSignalIconKey } from "../../lib/wifi-signal"

@@ -1,7 +1,7 @@
 import Gtk from "gi://Gtk?version=4.0"
 import Gdk from "gi://Gdk?version=4.0"
 import { createBinding, createState } from "ags"
-import { BAR_ICON_SURFACE } from "../../bar/icon-provider"
+import { BAR_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
 import {
   popupItemMenu,

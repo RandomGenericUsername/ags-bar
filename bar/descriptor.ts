@@ -38,7 +38,7 @@ import {
   resolveMode,
 } from "../components/battery/presentation"
 import { brightness } from "../settings-panel/brightness"
-import { panelVisible } from "../settings-panel/state"
+import { activeView, panelVisible } from "../settings-panel/state"
 import { wifiPopupVisible } from "../components/wifi/state"
 import { settingsOpen as wifiSettingsOpen } from "../components/wifi/wifi-panel-state"
 import { bluetoothPopupVisible } from "../components/bluetooth/state"
@@ -198,6 +198,8 @@ function snapshotReadings(
       playing: model.playingRows.length,
       title: track?.title || track?.appName || "",
       artist: track?.artist ?? "",
+      shuffle: track?.shuffle ?? false,
+      loop: track?.loop ?? "none",
     },
     tray: { count: trayCount },
     recording: { active: recording !== "idle" && isTopBarControls(controls()) },
@@ -239,6 +241,7 @@ function snapshotReadings(
       audioSettingsOpen: audioSettingsOpen(),
       wifiSpeedtestOpen: wifiSettingsOpen(),
     },
+    settingsView: activeView(),
     power: {
       activeProfile: activePower?.profile.name ?? null,
       mode: activeMode,

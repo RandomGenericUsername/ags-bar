@@ -13,7 +13,7 @@ import {
   SegmentedControl,
 } from "ags-platform/kit/desktop/panels"
 import type { IconSource } from "ags-platform/ports/icon-source"
-import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveIcon, resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { applyDesktopIcon } from "ags-platform/kit/desktop/render"

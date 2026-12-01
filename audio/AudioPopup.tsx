@@ -565,7 +565,7 @@ function InputSection({ binding }: { binding: AudioPanelBinding }) {
           {(consumer: AudioInputConsumerView) => (
             <box class="audio-consumer" spacing={8}>
               <image class="audio-consumer-icon" pixel_size={18}
-                $={(self: Gtk.Image) => setImageOnce(self, icon("app-icons", consumer.iconName || "application-x-executable"))} />
+                $={(self: Gtk.Image) => setImageOnce(self, icon("app-icons", consumer.iconName || "generic"))} />
               <label class="audio-consumer-name" xalign={0} hexpand label={consumer.appName} />
               <box class="audio-live-dot" valign={Gtk.Align.CENTER} />
               <label class="audio-consumer-use" label="Using microphone" />

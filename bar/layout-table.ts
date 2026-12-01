@@ -26,6 +26,7 @@ import {
 } from "ags-platform/ports/icon-source"
 import type {
   DesktopCondition,
+  DesktopConnectivityRow,
   DesktopPanelDefinition,
   DesktopPanelElement,
   DesktopPanelHeader,
@@ -46,6 +47,7 @@ import { wifiSignalIconKey } from "../lib/wifi-signal.ts"
 import {
   POWER_MODES,
   formatBatteryTime,
+  powerModeStateKey,
 } from "../components/battery/presentation.ts"
 import {
   headerSubtitle,
@@ -89,6 +91,10 @@ export interface LayoutState {
     /** The current track/artist, so the tray/audio panels can be described. */
     readonly title: string
     readonly artist: string
+    /** The active player's shuffle flag (the `media-controls` glyph). */
+    readonly shuffle: boolean
+    /** The active player's repeat mode (the `media-controls` glyph). */
+    readonly loop: "none" | "track" | "playlist"
   }
   readonly tray: { readonly count: number }
   readonly recording: { readonly active: boolean }
@@ -112,6 +118,12 @@ export interface LayoutState {
     readonly audioSettingsOpen: boolean
     readonly wifiSpeedtestOpen: boolean
   }
+  /**
+   * The settings-panel page currently on screen. The main view and its
+   * Wi-Fi/Bluetooth sub-pages share one window, so their visibility is this
+   * one state key (not a per-page open flag).
+   */
+  readonly settingsView: SettingsView
   /** The power daemon's active profile, for the battery popup's rails. */
   readonly power: {
     readonly activeProfile: string | null
@@ -157,11 +169,33 @@ export interface PanelState {
   readonly brightness: number
 }
 
+/** The settings-panel page currently on screen (its `activeView` state). */
+export type SettingsView = "main" | "wifi" | "bluetooth"
+
+/** One glyph inside the bar's now-playing strip (the live media widget). */
+export interface BarMediaSlot {
+  readonly slot: string
+  readonly group: string
+  readonly surface: IconSurface
+  readonly stateKey: string
+}
+
 /** One bar entry in the emitted descriptor (the workbench contract). */
 export type BarDescriptorEntry =
-  | { readonly kind: "workspaces"; readonly inert: true }
-  | { readonly kind: "clock"; readonly text: string; readonly inert: true }
-  | { readonly kind: "media"; readonly slot: string; readonly inert: true }
+  | {
+    readonly kind: "workspaces"
+    readonly count: number
+    readonly active: number
+    readonly inert: true
+  }
+  | { readonly kind: "clock"; readonly text: string; readonly date: string; readonly inert: true }
+  | {
+    readonly kind: "media"
+    readonly slot: string
+    /** The glyphs the strip draws (app tile + transport), in draw order. */
+    readonly slots: readonly BarMediaSlot[]
+    readonly inert: true
+  }
   | { readonly kind: "tray"; readonly slot: string; readonly inert: true }
   | { readonly kind: "recording"; readonly slot: string; readonly inert: true }
   | {
@@ -552,15 +586,138 @@ export function widgetIconSize(id: string): number {
   return barLayoutRow(id).iconSize ?? DEFAULT_BAR_ICON_SIZE
 }
 
+// ---------------------------------------------------------------------------
+// The media glyphs, from the player state (REQ-154)
+//
+// The live strip, the sound panel and the tray dropdown all render the SAME
+// `TransportRow` (`audio/ui/controls.tsx`): an app tile (`app-icons`) and the
+// shuffle | previous | play | next | repeat glyphs. The descriptor used to
+// claim a phantom `media` group for these rows; the real address is the four
+// corpus groups below, with state keys the active player actually emits.
+// ---------------------------------------------------------------------------
+
+/** The `media-transport-panel` state key for the current playback state. */
+function mediaPlayKey(state: LayoutState): string {
+  return state.media.playing > 0 ? "pause" : "play"
+}
+
+/** The `media-controls` shuffle state key. */
+function mediaShuffleKey(state: LayoutState): string {
+  return state.media.shuffle ? "shuffle-active" : "shuffle"
+}
+
+/** The `media-controls` repeat state key. */
+function mediaRepeatKey(state: LayoutState): string {
+  if (state.media.loop === "track") return "repeat-once"
+  if (state.media.loop === "playlist") return "repeat"
+  return "repeat-off"
+}
+
+/** The glyphs the bar's now-playing strip draws, in draw order. */
+function mediaStripSlots(state: LayoutState): readonly BarMediaSlot[] {
+  return [
+    // AppTile resolves `app-icons` on the panel surface (`audio/ui/controls.tsx`).
+    { slot: "bar-media-art", group: "app-icons", surface: "dark-glass", stateKey: "generic" },
+    // TransportRow threads the strip's wallpaper surface.
+    { slot: "bar-media-shuffle", group: "media-controls", surface: "wallpaper", stateKey: mediaShuffleKey(state) },
+    { slot: "bar-media-previous", group: "media-transport", surface: "wallpaper", stateKey: "previous" },
+    { slot: "bar-media-play", group: "media-transport-panel", surface: "wallpaper", stateKey: mediaPlayKey(state) },
+    { slot: "bar-media-next", group: "media-transport", surface: "wallpaper", stateKey: "next" },
+    { slot: "bar-media-repeat", group: "media-controls", surface: "wallpaper", stateKey: mediaRepeatKey(state) },
+  ]
+}
+
+/**
+ * The media rows a panel/tray section declares: the same app tile + transport
+ * glyphs the live surfaces draw, on their dark-glass container surface.
+ */
+function mediaPanelRows(idPrefix: string, state: LayoutState): DesktopConnectivityRow[] {
+  const trackTitle = state.media.title || "Nothing playing"
+  return [
+    {
+      kind: "row",
+      id: `${idPrefix}-art`,
+      group: "app-icons",
+      surface: PANEL_SURFACE,
+      stateKey: "generic",
+      iconSize: 30,
+      title: trackTitle,
+      subtitle: state.media.artist,
+      chevron: false,
+    },
+    {
+      kind: "row",
+      id: `${idPrefix}-transport`,
+      group: "media-transport-panel",
+      surface: PANEL_SURFACE,
+      stateKey: mediaPlayKey(state),
+      iconSize: PANEL_ICON_SIZE,
+      title: "Play / pause",
+      chevron: false,
+    },
+    {
+      kind: "row",
+      id: `${idPrefix}-previous`,
+      group: "media-transport",
+      surface: PANEL_SURFACE,
+      stateKey: "previous",
+      iconSize: PANEL_ICON_SIZE,
+      title: "Previous",
+      chevron: false,
+    },
+    {
+      kind: "row",
+      id: `${idPrefix}-next`,
+      group: "media-transport",
+      surface: PANEL_SURFACE,
+      stateKey: "next",
+      iconSize: PANEL_ICON_SIZE,
+      title: "Next",
+      chevron: false,
+    },
+    {
+      kind: "row",
+      id: `${idPrefix}-shuffle`,
+      group: "media-controls",
+      surface: PANEL_SURFACE,
+      stateKey: mediaShuffleKey(state),
+      iconSize: PANEL_ICON_SIZE,
+      title: "Shuffle",
+      chevron: false,
+    },
+    {
+      kind: "row",
+      id: `${idPrefix}-repeat`,
+      group: "media-controls",
+      surface: PANEL_SURFACE,
+      stateKey: mediaRepeatKey(state),
+      iconSize: PANEL_ICON_SIZE,
+      title: "Repeat",
+      chevron: false,
+    },
+  ]
+}
+
 function describeRow(row: BarLayoutRow, state: LayoutState): BarDescriptorEntry | null {
   if (row.present !== undefined && !row.present(state)) return null
 
   switch (row.kind) {
     case "workspaces":
-      return { kind: "workspaces", inert: true }
+      return {
+        kind: "workspaces",
+        count: state.workspaces.count,
+        active: state.workspaces.active,
+        inert: true,
+      }
     case "clock":
-      return { kind: "clock", text: row.text?.(state) ?? "", inert: true }
+      return {
+        kind: "clock",
+        text: row.text?.(state) ?? "",
+        date: state.date,
+        inert: true,
+      }
     case "media":
+      return { kind: "media", slot: row.slot ?? "", slots: mediaStripSlots(state), inert: true }
     case "tray":
     case "recording":
       return { kind: row.kind, slot: row.slot ?? "", inert: true }
@@ -950,16 +1107,20 @@ function batterySections(state: LayoutState): DesktopPanelSection[] {
           id: "panel-battery-popup-mode-header",
           title: "POWER MODE",
         },
-        {
-          kind: "segmented",
-          id: "panel-battery-popup-mode",
-          variant: "variant",
-          options: POWER_MODES.map((mode) => ({
-            id: mode.mode,
-            label: mode.mode,
-            active: state.power.mode === mode.mode,
-          })),
-        },
+        // The live mode rail draws one glyph per declared mode
+        // (`components/battery/BatteryContent.tsx` `ModeCell`), not a
+        // text-only segment. The descriptor now carries the same glyph keys.
+        ...POWER_MODES.map((mode) => ({
+          kind: "row" as const,
+          id: `panel-battery-popup-mode-${mode.glyph}`,
+          group: "power-mode",
+          surface: PANEL_SURFACE,
+          stateKey: powerModeStateKey(mode),
+          iconSize: 24,
+          title: mode.mode,
+          active: state.power.mode === mode.mode,
+          chevron: false,
+        })),
         {
           kind: "segmented",
           id: "panel-battery-popup-variant",
@@ -1028,16 +1189,7 @@ function audioSections(state: LayoutState): DesktopPanelSection[] {
             { id: "mixer", label: "Mixer" },
           ],
         },
-        {
-          kind: "row",
-          id: "panel-audio-track",
-          group: "media",
-          surface: PANEL_SURFACE,
-          stateKey: state.media.playing > 0 ? "playing" : "paused",
-          title: state.media.title || "Nothing playing",
-          subtitle: state.media.artist,
-          chevron: false,
-        },
+        ...mediaPanelRows("panel-audio-track", state),
       ],
     },
     {
@@ -1069,16 +1221,7 @@ function traySections(state: LayoutState): DesktopPanelSection[] {
       kind: "plain",
       elements: [
         { kind: "section-header", id: "panel-tray-caption", title: "Now playing" },
-        {
-          kind: "row",
-          id: "panel-tray-track",
-          group: "media",
-          surface: PANEL_SURFACE,
-          stateKey: state.media.playing > 0 ? "playing" : "paused",
-          title: state.media.title || "Nothing playing",
-          subtitle: state.media.artist,
-          chevron: false,
-        },
+        ...mediaPanelRows("panel-tray-track", state),
         {
           kind: "disclosure",
           id: "panel-tray-players",
@@ -1149,7 +1292,8 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     role: "main",
     class: "settings-surface",
     width: 312,
-    trigger: { nodeId: "settings", openStateKey: "settingsOpen" },
+    trigger: { nodeId: "bar-settings", openStateKey: "settingsOpen" },
+    visibleWhen: () => openEquals("settingsOpen"),
     sections: settingsMainSections,
   },
   {
@@ -1162,6 +1306,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     width: 312,
     keyboard: true,
     trigger: { nodeId: "panel-wifi", openStateKey: "settingsOpen" },
+    visibleWhen: () => ({ kind: "equals", key: "activeView", value: "wifi" }),
     header: (state) => ({
       back: true,
       title: "Wi-Fi",
@@ -1236,6 +1381,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     class: "settings-surface",
     width: 312,
     trigger: { nodeId: "panel-bluetooth", openStateKey: "settingsOpen" },
+    visibleWhen: () => ({ kind: "equals", key: "activeView", value: "bluetooth" }),
     header: (state) => ({
       back: true,
       title: "Bluetooth",
@@ -1312,7 +1458,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     width: 352,
     scroll: true,
     keyboard: true,
-    trigger: { nodeId: "network", openStateKey: "wifiOpen" },
+    trigger: { nodeId: "bar-network", openStateKey: "wifiOpen" },
     header: (state) => ({
       title: "Wi-Fi",
       subtitle: wifiSubtitle(state),
@@ -1355,7 +1501,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     class: "bt-panel",
     width: 352,
     scroll: true,
-    trigger: { nodeId: "bluetooth", openStateKey: "bluetoothOpen" },
+    trigger: { nodeId: "bar-bluetooth", openStateKey: "bluetoothOpen" },
     header: (state) => ({
       title: "Bluetooth",
       subtitle: bluetoothSubtitle(state),
@@ -1388,7 +1534,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     family: "battery",
     role: "popover",
     width: 312,
-    trigger: { nodeId: "battery", openStateKey: "batteryOpen" },
+    trigger: { nodeId: "bar-battery", openStateKey: "batteryOpen" },
     visibleWhen: () => ({ kind: "equals", key: "batteryPresent", value: true }),
     header: batteryHeader,
     sections: batterySections,
@@ -1412,7 +1558,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     class: "audio-panel",
     width: 352,
     scroll: true,
-    trigger: { nodeId: "audio-output", openStateKey: "audioOpen" },
+    trigger: { nodeId: "bar-audio", openStateKey: "audioOpen" },
     sections: audioSections,
   },
   {
@@ -1422,7 +1568,7 @@ export const PANEL_TABLE: readonly PanelTableRow[] = [
     role: "popover",
     class: "audio-tray",
     width: 300,
-    trigger: { nodeId: "media-strip", openStateKey: "trayOpen" },
+    trigger: { nodeId: "bar-media", openStateKey: "trayOpen" },
     sections: traySections,
     footer: () => [
       {
@@ -1531,6 +1677,7 @@ export function panelState(state: LayoutState): DesktopState {
     trayOpen: state.panels.trayOpen,
     audioSettingsOpen: state.panels.audioSettingsOpen,
     wifiSpeedtestOpen: state.panels.wifiSpeedtestOpen,
+    activeView: state.settingsView,
     wifiEnabled: state.panel.wifi.enabled,
     bluetoothPowered: state.panel.bluetooth.powered,
     batteryPresent: state.battery.isPresent,

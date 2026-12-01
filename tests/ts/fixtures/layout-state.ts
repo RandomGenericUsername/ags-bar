@@ -11,7 +11,14 @@ export function sampleLayoutState(): LayoutState {
     clock: "20:14",
     date: "2026-11-30",
     workspaces: { count: 5, active: 1 },
-    media: { enabled: true, playing: 1, title: "Blind Spot", artist: "Låpsley" },
+    media: {
+      enabled: true,
+      playing: 1,
+      title: "Blind Spot",
+      artist: "Låpsley",
+      shuffle: true,
+      loop: "playlist",
+    },
     tray: { count: 2 },
     recording: { active: true },
     battery: {
@@ -68,6 +75,7 @@ export function sampleLayoutState(): LayoutState {
       audioSettingsOpen: true,
       wifiSpeedtestOpen: false,
     },
+    settingsView: "main",
     power: {
       activeProfile: "Balanced",
       mode: "Balanced",

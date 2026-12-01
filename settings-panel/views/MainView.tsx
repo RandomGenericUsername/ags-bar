@@ -8,7 +8,7 @@ import {
   SliderControl,
 } from "ags-platform/kit/desktop/panels"
 import type { IconSource } from "ags-platform/ports/icon-source"
-import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import {
   PANEL_LAYOUT_TABLE,
   type LayoutState,

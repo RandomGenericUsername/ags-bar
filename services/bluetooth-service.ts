@@ -9,7 +9,7 @@ import {
   subscribe,
   watchProperties,
 } from "./nm-client"
-import { PANEL_ICON_SURFACE } from "../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "../lib/icon-surfaces"
 import { resolveVariant } from "../lib/icons"
 import { notifier } from "ags-platform/adapters/notifier"
 

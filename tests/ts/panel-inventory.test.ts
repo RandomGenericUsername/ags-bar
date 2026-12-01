@@ -169,7 +169,12 @@ test("the workbench descriptor and the kit descriptor carry the same panels", ()
 
 test("every panel trigger names a real bar/control node or a declared app row", () => {
   const descriptor = buildKitDescriptor(sampleLayoutState())
-  const barIds = new Set(BAR_LAYOUT_TABLE.map((row) => row.id))
+  // Emitted bar ids are the layout ids AND the stable descriptor slot ids
+  // (REQ-154: triggers name the slot, e.g. `bar-network`, not `network`).
+  const barIds = new Set([
+    ...BAR_LAYOUT_TABLE.map((row) => row.id),
+    ...BAR_LAYOUT_TABLE.flatMap((row) => (row.slot === undefined ? [] : [row.slot])),
+  ])
   const renderedIds = new Set<string>()
   for (const panel of desktopPanels(descriptor)) {
     for (const element of desktopPanelElements(panel)) renderedIds.add(element.id)
@@ -270,6 +275,7 @@ test("the descriptor state is the live open/visibility snapshot", () => {
     trayOpen: state.panels.trayOpen,
     audioSettingsOpen: state.panels.audioSettingsOpen,
     wifiSpeedtestOpen: state.panels.wifiSpeedtestOpen,
+    activeView: state.settingsView,
     wifiEnabled: state.panel.wifi.enabled,
     bluetoothPowered: state.panel.bluetooth.powered,
     batteryPresent: state.battery.isPresent,

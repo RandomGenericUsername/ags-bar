@@ -8,7 +8,7 @@
 import { execAsync } from "ags/process"
 import GLib from "gi://GLib?version=2.0"
 import { notifier } from "ags-platform/adapters/notifier"
-import { PANEL_ICON_SURFACE } from "../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "./icon-surfaces"
 import { resolveVariant } from "./icons"
 import {
   launchScopedApp as launchScoped,

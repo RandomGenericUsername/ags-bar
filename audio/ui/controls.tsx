@@ -2,7 +2,7 @@ import { Gtk } from "ags/gtk4"
 import GLib from "gi://GLib?version=2.0"
 import Pango from "gi://Pango?version=1.0"
 import { Accessor, createComputed, createEffect, createState, onCleanup } from "ags"
-import { PANEL_ICON_SURFACE } from "../../bar/icon-provider"
+import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
 import type { IconSurface } from "ags-platform/ports/icon-source"
 import type { AudioAppRowView } from "../presentation/audio-panel-view-model"
@@ -338,7 +338,7 @@ export function AppTile({
   className?: string
 }) {
   const artworkPath = createComputed(() => row().artworkPath || "")
-  const appIconPath = createComputed(() => icon("app-icons", row().iconName || "application-x-executable"))
+  const appIconPath = createComputed(() => icon("app-icons", row().iconName || "generic"))
   const initial = createComputed(() => row().appName.slice(0, 1).toUpperCase())
   return (
     <box class={`audio-app-tile ${className}`.trim()} widthRequest={size} heightRequest={size}>
@@ -375,7 +375,7 @@ export function TrackArtwork({
   badge?: boolean
 }) {
   const artworkPath = createComputed(() => row().artworkPath || "")
-  const appIconPath = createComputed(() => icon("app-icons", row().iconName || "application-x-executable"))
+  const appIconPath = createComputed(() => icon("app-icons", row().iconName || "generic"))
   const mainPath = createComputed(() => artworkPath() || appIconPath())
   const initial = createComputed(() => row().appName.slice(0, 1).toUpperCase())
   const badgeSize = Math.max(10, Math.round(size * 0.4))
