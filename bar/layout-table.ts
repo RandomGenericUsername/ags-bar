@@ -467,7 +467,7 @@ export const PANEL_LAYOUT_TABLE: readonly PanelLayoutRow[] = [
     surface: "dark-glass",
     label: "Display",
     section: "slider",
-    min: 1,
+    min: 0,
     iconSize: 16,
     value: (state) => state.panel.brightness,
     stateKey: () => "default",

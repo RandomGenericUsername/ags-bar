@@ -1,3 +1,11 @@
+## 0.6.44
+
+Display slider min 0.
+
+The settings-panel Display slider declared `min: 1` while the lazy brightness
+reading starts at 0, so the emitted descriptor carried an out-of-range value
+and the workbench rejected it. Brightness can be 0; the slider min is now 0.
+
 ## v0.6.43 — 2026-11-30
 
 - Render the bar's panels from the shared desktop kit (`ags-platform v1.6.0`,
