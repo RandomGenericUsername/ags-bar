@@ -55,3 +55,4 @@
 - [REQ-029-bar-layout-descriptor/ticket.md](./REQ-029-bar-layout-descriptor/ticket.md) — Emit the bar layout descriptor for the Icon Workbench | `done` | tag: v0.6.41 | worktree: `.worktrees/REQ-029/` | branch: `ticket/REQ-029-bar-layout-descriptor`
 - [REQ-030-desktop-kit-render/ticket.md](./REQ-030-desktop-kit-render/ticket.md) — Render the bar from the shared desktop kit (ags-platform v1.5.0) | `done` | tag: v0.6.42 | worktree: `.worktrees/REQ-030/` | branch: `ticket/REQ-030-desktop-kit-render`
 - [REQ-031-desktop-panels-kit/ticket.md](./REQ-031-desktop-panels-kit/ticket.md) — Render the bar's panels from the shared desktop kit and emit them in the descriptor | `done` | tag: v0.6.43 | worktree: `.worktrees/REQ-031/` | branch: `ticket/REQ-031-desktop-panels-kit`
+| [VFX-001](tickets/VFX-001-display-slider-min/ticket.md) | Display slider min 0 (v0.6.44) | done |
