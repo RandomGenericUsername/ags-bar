@@ -421,7 +421,7 @@ check("transport controls use the registry media-controls art", () => {
   const icons = JSON.parse(read(join(AGS, "icons.json")));
   assert.ok(icons["media-controls"], "icons.json has no media-controls group");
   assert.ok(icons["settings-panel"]?.variants?.some((v) => v.name === "settings"), "icons.json has no settings-panel gear");
-  assert.equal(icons["settings"]?.variants?.[0]?.template, "status-bar/settings/default/icon.svg");
+  assert.equal(icons["settings"]?.variants?.[0]?.template, "settings/default/default/icon.svg");
 });
 
 check("the strip uses a 32px transparent thumbnail and the tray centers larger controls", () => {
