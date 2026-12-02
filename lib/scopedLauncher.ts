@@ -31,7 +31,7 @@ export function launchScopedApp(id: ScopedAppId): Promise<boolean> {
     log: (message) => console.log(`${LOG_PREFIX}: ${message}`),
     logError: (message) => console.error(`${LOG_PREFIX}: ${message}`),
     notifyFailure: (summary, body) => {
-      const icon = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "info-caution")
+      const icon = resolveVariant("info", PANEL_ICON_SURFACE, "info-caution")
       notifier.post({
         app: "Launcher",
         summary,

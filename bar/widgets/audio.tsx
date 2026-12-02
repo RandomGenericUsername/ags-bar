@@ -18,7 +18,7 @@ import { resolveIcon } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { overlays } from "../../kit/overlay"
 import type { RichWidgetSpec } from "../../kit/widget"
-import { widgetIconByStateKey, widgetIconSize } from "../layout-table"
+import { manifestSlotIcon, manifestSlotSize } from "../consumer"
 import {
   projectBarIndicators,
   volumeStateKey,
@@ -30,10 +30,10 @@ import type { AudioPanelBinding } from "../../audio/AudioPopup"
 import type { BarItemBinding } from "../items"
 import type { IconSource } from "ags-platform/ports/icon-source"
 
-const outputIcon = widgetIconByStateKey("audio-output", (s: BarIndicatorState) =>
+const outputIcon = manifestSlotIcon("bar-audio", (s: BarIndicatorState) =>
   volumeStateKey(s.output.muted, s.output.level),
 )
-const micIcon = widgetIconByStateKey("audio-mic", (s: BarIndicatorState) =>
+const micIcon = manifestSlotIcon("bar-mic", (s: BarIndicatorState) =>
   microphoneStateKey(s.mic.variant),
 )
 
@@ -86,7 +86,7 @@ export function createAudioMicWidget(
     content: () => (
       <box class="audio-mic-wrap">
         <image
-          pixel_size={widgetIconSize("audio-mic")}
+          pixel_size={manifestSlotSize("bar-mic")}
           class="widget-icon"
           $={(self) => {
             createEffect(() => {

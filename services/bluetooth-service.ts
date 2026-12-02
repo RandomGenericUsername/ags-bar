@@ -729,7 +729,7 @@ export function postBluetoothNotification(
   // reports a failure, so it wears the failure tint, not the radio's glyph.
   // Same group the rows resolve; a missing render yields the fallback tile,
   // never a crash.
-  const icon = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "info-caution")
+  const icon = resolveVariant("info", PANEL_ICON_SURFACE, "info-caution")
   notifier.post({
     app: "Bluetooth",
     summary,

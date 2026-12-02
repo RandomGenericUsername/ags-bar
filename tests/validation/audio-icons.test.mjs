@@ -92,34 +92,32 @@ assert.deepEqual(
     `The row would render an initial letter instead of the app mark.`
 );
 
-// The panel's own transport group (finish-audio-panel-redesign). The main
-// play/pause button reads `media-transport-panel`; previous/next keep the
-// original `media-transport` group so every other surface is untouched. A new
-// group is exactly the failure mode this file exists to catch: an icon name the
-// code requests that has no art resolves to nothing and the widget silently
-// keeps its previous glyph.
-const panel = icons["media-transport-panel"];
-assert.ok(panel?.variants, "icons.json has no media-transport-panel group");
-const panelNames = new Set(panel.variants.map((v) => v.name));
+// The ONE media family (dotfiles-assets v1.5.0). The play/pause button reads
+// the `filled` rows; every other transport glyph reads the bare rows. An icon
+// name the code requests that has no art resolves to nothing and the widget
+// silently keeps its previous glyph — the failure mode this file catches.
+const media = icons.media;
+assert.ok(media?.variants, "icons.json has no media group");
+const mediaNames = new Set(media.variants.map((v) => v.name));
 assert.deepEqual(
-  ["play", "pause"].filter((name) => !panelNames.has(name)),
+  ["play", "pause", "play-filled", "pause-filled", "previous", "next", "shuffle", "repeat"].filter(
+    (name) => !mediaNames.has(name),
+  ),
   [],
-  `media-transport-panel must define play and pause; available: ${[...panelNames].sort().join(", ")}`
+  `media must define the transport rows; available: ${[...mediaNames].sort().join(", ")}`
 );
 
 const transportSrc = readFileSync(join(AGS, "audio/ui/controls.tsx"), "utf8");
-const panelUses = [...transportSrc.matchAll(/icon\("media-transport-panel"/g)].length;
+const playUses = [...transportSrc.matchAll(/icon\("media", playing\(\) \? "pause-filled" : "play-filled"/g)].length;
 assert.equal(
-  panelUses,
+  playUses,
   1,
-  `the panel group must be requested at exactly one call site (the shared play/pause button); found ${panelUses}`
+  `the filled play/pause rows must be requested at exactly one call site; found ${playUses}`
 );
-const originalUses = [...transportSrc.matchAll(/icon\("media-transport",/g)].length;
-assert.equal(
-  originalUses,
-  2,
-  `media-transport must serve exactly previous and next; found ${originalUses} use(s)`
-);
+const previousUses = [...transportSrc.matchAll(/icon\("media", "previous"/g)].length;
+const nextUses = [...transportSrc.matchAll(/icon\("media", "next"/g)].length;
+assert.equal(previousUses, 1, `media must serve exactly one previous glyph; found ${previousUses}`);
+assert.equal(nextUses, 1, `media must serve exactly one next glyph; found ${nextUses}`);
 
 // The microphone selector's resting glyph (add-system-icon-variants). The
 // generic DeviceSelector's fallback is the volume group's `low` row; the input
@@ -142,5 +140,5 @@ assert.ok(
 
 console.log(
   `audio-icons: PASS (${expected.length} level variant(s), ${BINARIES.length} app binary(ies) resolve, ` +
-    `${panelUses} panel transport call site(s), microphone fallback pinned)`
+    `${playUses} filled play/pause call site(s), microphone fallback pinned)`
 );

@@ -11,7 +11,6 @@ import {
   validateDesktopDescriptor,
   type DesktopPanelDefinition,
   type DesktopPanelElement,
-  type DesktopState,
 } from "ags-platform/kit/desktop/descriptor"
 import {
   renderDesktopPanels,
@@ -19,31 +18,22 @@ import {
 } from "ags-platform/kit/desktop/panels"
 import { readDesktopValue, type DesktopNode } from "ags-platform/kit/desktop/views"
 import { buildKitDescriptor } from "../../bar/kit-descriptor.ts"
-import {
-  APP_CONTENT_IDS,
-  BAR_LAYOUT_TABLE,
-  PANEL_LAYOUT_TABLE,
-  PANEL_TABLE,
-  buildDescriptor,
-  panelDefinition,
-  panelState,
-  settingsMainSections,
-  type LayoutState,
-} from "../../bar/layout-table.ts"
+import { buildManifestDescriptor, descriptorState } from "../../bar/manifest-descriptor.ts"
+import { flattenElements } from "../../bar/consumer-model.ts"
+import type { LayoutState } from "../../bar/layout-table.ts"
+import { CONSUMER_MANIFEST } from "./fixtures/consumer.ts"
 import { sampleLayoutState } from "./fixtures/layout-state.ts"
 
 /**
- * REQ-031: the bar's panels are ONE inventory (the bar table), rendered by the
- * platform kit and emitted in the descriptor.
+ * REQ-031 + REQ-155: the bar's panels are ONE inventory — `icon-consumer.yaml`.
  *
  * The no-duplication proof:
- *  - the panel table projects into a valid, JSON-serialisable descriptor;
- *  - every trigger node id names a real bar/control node or a declared
- *    app-content row;
- *  - the settings main view's sections are the settings row table, not a copy;
+ *  - the manifest panels project into a valid, JSON-serialisable descriptor;
+ *  - every trigger names a manifest slot or element, and every parent resolves;
+ *  - the descriptor state carries every registered condition by name;
  *  - every panel renders through `renderDesktopPanels`, exactly once, with the
- *    declared icon slots in render order;
- *  - the live adapters import the kit and contain no panel chrome markup.
+ *    slots it declares;
+ *  - the live panel adapters still use the kit and no panel chrome markup.
  */
 
 const icons = (group: string, surface: string, stateKey: string) => ({
@@ -86,71 +76,62 @@ function imageNames(root: DesktopNode): string[] {
 const slotName = (slot: { group: string; surface: string; stateKey: string }): string =>
   `${slot.group}/${slot.stateKey}@${slot.surface}`
 
-/** Every slot the panel's definition declares, in the renderer's order. */
-function declaredSlots(panel: DesktopPanelDefinition): string[] {
-  const out: string[] = []
-  if (panel.header?.slot !== undefined) out.push(slotName(panel.header.slot))
-  const controls = [
-    ...(panel.header?.control === undefined ? [] : [panel.header.control]),
-    ...(panel.header?.controls ?? []),
-  ]
-  for (const control of controls) out.push(...elementSlots(control))
-
-  for (const section of panel.sections) {
-    for (const element of section.elements) out.push(...elementSlots(element))
+function elementSlots(element: DesktopPanelElement, state: Record<string, string | number | boolean>): string[] {
+  if (element.visibleWhen !== undefined && !isDesktopVisible(element.visibleWhen, state)) {
+    return []
   }
-  for (const element of panel.footer ?? []) out.push(...elementSlots(element))
-  return out
-}
-
-function elementSlots(element: DesktopPanelElement): string[] {
   switch (element.kind) {
     case "row":
     case "audio":
     case "footer-row":
-      return [slotName(element)]
     case "slider":
       return [slotName(element)]
     case "switch":
-      return element.slot === undefined ? [] : [slotName(element.slot)]
     case "button":
     case "empty":
       return element.slot === undefined ? [] : [slotName(element.slot)]
-    case "icon-toggle":
-      return [slotName({ ...element, stateKey: element.value ? element.stateKey : element.offStateKey })]
     case "disclosure":
-      return element.elements.flatMap((child) => elementSlots(child))
+      return element.elements.flatMap((child) => elementSlots(child, state))
     default:
       return []
   }
+}
+
+function declaredSlots(
+  panel: DesktopPanelDefinition,
+  state: Record<string, string | number | boolean>,
+): string[] {
+  const out: string[] = []
+  for (const section of panel.sections) {
+    for (const element of section.elements) out.push(...elementSlots(element, state))
+  }
+  return out
 }
 
 function byId(panels: readonly DesktopPanelRender[]): Map<string, DesktopPanelRender> {
   return new Map(panels.map((panel) => [panel.id, panel]))
 }
 
-test("the panel table projects into a valid, JSON-serialisable descriptor", () => {
+test("the manifest panels project into a valid, JSON-serialisable descriptor", () => {
   const state = sampleLayoutState()
-  const descriptor = buildKitDescriptor(state)
+  const descriptor = buildKitDescriptor(state, CONSUMER_MANIFEST)
   assert.deepEqual(validateDesktopDescriptor(descriptor), [])
 
-  // JSON round-trip: no functions, no class instances. (The state snapshot is
-  // compared separately because `parse` normalises nothing but object order.)
   const parsed = parseDesktopDescriptor(clone(descriptor))
   assert.deepEqual(parsed.panels, descriptor.panels)
   assert.deepEqual(parsed.state, descriptor.state)
 
   assert.deepEqual(
     desktopPanels(descriptor).map((panel) => panel.id),
-    PANEL_TABLE.map((row) => row.id),
+    CONSUMER_MANIFEST.panels.map((panel) => panel.id),
   )
-  assert.equal(PANEL_TABLE.length, 10)
+  assert.equal(CONSUMER_MANIFEST.panels.length, 10)
 })
 
 test("the workbench descriptor and the kit descriptor carry the same panels", () => {
   const state = sampleLayoutState()
-  const workbench = buildDescriptor(state)
-  const kit = buildKitDescriptor(state)
+  const workbench = buildManifestDescriptor(state, CONSUMER_MANIFEST)
+  const kit = buildKitDescriptor(state, CONSUMER_MANIFEST)
   assert.deepEqual(workbench.panels, kit.panels)
   assert.deepEqual(workbench.state, kit.state)
   assert.deepEqual(workbench.panels.map((panel) => panel.id), [
@@ -167,31 +148,22 @@ test("the workbench descriptor and the kit descriptor carry the same panels", ()
   ])
 })
 
-test("every panel trigger names a real bar/control node or a declared app row", () => {
-  const descriptor = buildKitDescriptor(sampleLayoutState())
-  // Emitted bar ids are the layout ids AND the stable descriptor slot ids
-  // (REQ-154: triggers name the slot, e.g. `bar-network`, not `network`).
-  const barIds = new Set([
-    ...BAR_LAYOUT_TABLE.map((row) => row.id),
-    ...BAR_LAYOUT_TABLE.flatMap((row) => (row.slot === undefined ? [] : [row.slot])),
-  ])
-  const renderedIds = new Set<string>()
-  for (const panel of desktopPanels(descriptor)) {
-    for (const element of desktopPanelElements(panel)) renderedIds.add(element.id)
-    for (const section of panel.sections) renderedIds.add(section.id)
-    const controls = [
-      ...(panel.header?.control === undefined ? [] : [panel.header.control]),
-      ...(panel.header?.controls ?? []),
-    ]
-    for (const control of controls) renderedIds.add(control.id)
-  }
+test("every panel trigger names a manifest slot or element, and parents resolve", () => {
+  const descriptor = buildKitDescriptor(sampleLayoutState(), CONSUMER_MANIFEST)
+  const slotIds = new Set(CONSUMER_MANIFEST.slots.map((slot) => slot.id))
+  const elementIds = new Set(
+    CONSUMER_MANIFEST.panels.flatMap((panel) =>
+      flattenElements(panel.elements).map((element) => element.id),
+    ),
+  )
+  const panelIds = new Set(CONSUMER_MANIFEST.panels.map((panel) => panel.id))
 
   for (const panel of desktopPanels(descriptor)) {
     const trigger = panel.trigger?.nodeId
     assert.ok(trigger !== undefined, `${panel.id} declares no trigger`)
     assert.ok(
-      barIds.has(trigger) || renderedIds.has(trigger) || APP_CONTENT_IDS.has(trigger),
-      `${panel.id} trigger "${trigger}" resolves to no bar item, control or app row`,
+      slotIds.has(trigger) || elementIds.has(trigger),
+      `${panel.id} trigger "${trigger}" resolves to no slot or element`,
     )
     if (panel.trigger?.openStateKey !== undefined) {
       assert.ok(
@@ -199,89 +171,29 @@ test("every panel trigger names a real bar/control node or a declared app row", 
         `${panel.id} trigger state key is missing from the state snapshot`,
       )
     }
-  }
-
-  // In-panel popovers hang off the panel that owns them.
-  for (const panel of desktopPanels(descriptor)) {
-    if (panel.parent === undefined) continue
-    assert.ok(
-      desktopPanels(descriptor).some((candidate) => candidate.id === panel.parent),
-      `${panel.id} parent "${panel.parent}" is not a panel`,
-    )
-  }
-})
-
-test("the settings main view is the settings row table, not a second list", () => {
-  const state = sampleLayoutState()
-  const sections = settingsMainSections(state)
-  assert.deepEqual(
-    sections.map((section) => section.id),
-    PANEL_LAYOUT_TABLE.map((row) =>
-      row.section === "tile"
-        ? row.slot
-        : row.section === "mini"
-          ? `${row.slot}-action`
-          : `${row.slot}-card`,
-    ),
-  )
-  assert.deepEqual(
-    sections.map((section) => section.kind),
-    PANEL_LAYOUT_TABLE.map((row) =>
-      row.section === "tile" ? "tile" : row.section === "slider" ? "card" : "plain",
-    ),
-  )
-
-  const panel = desktopPanels(buildKitDescriptor(state)).find(
-    (entry) => entry.id === "panel-settings",
-  )
-  assert.ok(panel !== undefined)
-  assert.deepEqual(panel.sections, sections)
-
-  for (const [index, row] of PANEL_LAYOUT_TABLE.entries()) {
-    const section = sections[index]
-    if (row.section === "tile") {
-      assert.equal(section.title, row.label)
-      assert.equal(section.subtitle, row.sub(state))
-      const toggle = section.elements[0]
-      assert.equal(toggle.kind, "icon-toggle")
-      if (toggle.kind === "icon-toggle") {
-        assert.equal(toggle.stateKey, row.stateKey(state))
-        assert.equal(toggle.offStateKey, row.offStateKey)
-        assert.equal(toggle.value, row.active?.(state))
-      }
-    } else if (row.section === "slider") {
-      const slider = section.elements[0]
-      assert.equal(slider.kind, "slider")
-      if (slider.kind === "slider") {
-        assert.equal(slider.id, `${row.slot}-slider`)
-        assert.equal(slider.value, row.value?.(state))
-        assert.equal(slider.min, row.min)
-        assert.equal(slider.group, row.group)
-        assert.equal(slider.surface, row.surface)
-      }
+    if (panel.parent !== undefined) {
+      assert.ok(panelIds.has(panel.parent), `${panel.id} parent "${panel.parent}" is not a panel`)
     }
   }
 })
 
-test("the descriptor state is the live open/visibility snapshot", () => {
+test("the descriptor state carries every registered condition by name", () => {
   const state = sampleLayoutState()
-  assert.deepEqual(panelState(state), buildKitDescriptor(state).state)
-  const expected: DesktopState = {
-    settingsOpen: state.panels.settingsOpen,
-    wifiOpen: state.panels.wifiOpen,
-    bluetoothOpen: state.panels.bluetoothOpen,
-    batteryOpen: state.panels.batteryOpen,
-    audioOpen: state.panels.audioOpen,
-    trayOpen: state.panels.trayOpen,
-    audioSettingsOpen: state.panels.audioSettingsOpen,
-    wifiSpeedtestOpen: state.panels.wifiSpeedtestOpen,
-    activeView: state.settingsView,
-    wifiEnabled: state.panel.wifi.enabled,
-    bluetoothPowered: state.panel.bluetooth.powered,
-    batteryPresent: state.battery.isPresent,
-    powerVariantCount: state.power.variants.length,
+  const emitted = descriptorState(state)
+  assert.deepEqual(emitted, buildKitDescriptor(state, CONSUMER_MANIFEST).state)
+  // The legacy kit keys survive…
+  assert.equal(emitted.settingsOpen, state.panels.settingsOpen)
+  assert.equal(emitted.activeView, state.settingsView)
+  assert.equal(emitted.wifiEnabled, state.panel.wifi.enabled)
+  assert.equal(emitted.batteryPresent, state.battery.isPresent)
+  // …and every manifest panel visibility resolves against this same snapshot.
+  for (const panel of CONSUMER_MANIFEST.panels) {
+    if (panel.visibleWhen === undefined) continue
+    assert.ok(
+      panel.visibleWhen in emitted,
+      `visibleWhen ${panel.visibleWhen} is missing from the state snapshot`,
+    )
   }
-  assert.deepEqual(panelState(state), expected)
 })
 
 test("conditionals resolve against the live state", () => {
@@ -290,16 +202,17 @@ test("conditionals resolve against the live state", () => {
     ...closedBase,
     panels: { ...closedBase.panels, audioSettingsOpen: false, wifiSpeedtestOpen: false },
   }
-  const closedDescriptor = buildKitDescriptor(closed)
   const closedPanels = byId(
-    renderDesktopPanels(closedDescriptor, { icons, inert: true }),
+    renderDesktopPanels(buildKitDescriptor(closed, CONSUMER_MANIFEST), { icons, inert: true }),
   )
   assert.equal(closedPanels.get("panel-audio-settings")?.node.props.visible, false)
   assert.equal(closedPanels.get("panel-wifi-speedtest")?.node.props.visible, false)
   assert.equal(closedPanels.get("panel-settings")?.node.props.visible, true)
 
   const open = sampleLayoutState()
-  const openPanels = byId(renderDesktopPanels(buildKitDescriptor(open), { icons, inert: true }))
+  const openPanels = byId(
+    renderDesktopPanels(buildKitDescriptor(open, CONSUMER_MANIFEST), { icons, inert: true }),
+  )
   assert.equal(openPanels.get("panel-audio-settings")?.node.props.visible, true)
 
   // No battery reading -> the battery popup is not offered.
@@ -308,22 +221,23 @@ test("conditionals resolve against the live state", () => {
     ...noBatteryBase,
     battery: { ...noBatteryBase.battery, isPresent: false },
   }
-  const batteryPanel = desktopPanels(buildKitDescriptor(noBattery)).find(
+  const noBatteryDescriptor = buildKitDescriptor(noBattery, CONSUMER_MANIFEST)
+  const batteryPanel = desktopPanels(noBatteryDescriptor).find(
     (panel) => panel.id === "panel-battery-popup",
   )
   assert.ok(batteryPanel !== undefined)
-  assert.equal(
-    isDesktopVisible(batteryPanel.visibleWhen, buildKitDescriptor(noBattery).state),
-    false,
-  )
+  assert.equal(isDesktopVisible(batteryPanel.visibleWhen, noBatteryDescriptor.state), false)
 })
 
 test("every panel renders once through the kit with its declared slots", () => {
   const state = sampleLayoutState()
-  const descriptor = buildKitDescriptor(state)
+  const descriptor = buildKitDescriptor(state, CONSUMER_MANIFEST)
   const rendered = renderDesktopPanels(descriptor, { icons, inert: true })
-  assert.equal(rendered.length, PANEL_TABLE.length)
-  assert.equal(new Set(rendered.map((panel) => panel.id)).size, PANEL_TABLE.length)
+  assert.equal(rendered.length, CONSUMER_MANIFEST.panels.length)
+  assert.equal(
+    new Set(rendered.map((panel) => panel.id)).size,
+    CONSUMER_MANIFEST.panels.length,
+  )
 
   const renderedById = byId(rendered)
   for (const panel of desktopPanels(descriptor)) {
@@ -333,7 +247,7 @@ test("every panel renders once through the kit with its declared slots", () => {
     assert.equal(view.parent, panel.parent ?? null)
     assert.deepEqual(
       imageNames(view.node),
-      declaredSlots(panel),
+      declaredSlots(panel, descriptor.state ?? {}),
       `${panel.id} rendered different slots than it declares`,
     )
   }
@@ -412,14 +326,29 @@ test("the live panels import the kit and keep no local chrome markup", () => {
   }
 })
 
-test("the panel table is the only inventory the descriptor can emit", () => {
+test("the manifest is the only panel inventory the descriptor can emit", () => {
   const state = sampleLayoutState()
-  const descriptor = buildKitDescriptor(state)
-  // One definition per table row, byte-identical to the table's projection.
+  const descriptor = buildKitDescriptor(state, CONSUMER_MANIFEST)
   assert.deepEqual(
-    descriptor.panels,
-    PANEL_TABLE.map((row) => panelDefinition(row, state)),
+    (descriptor.panels ?? []).map((panel) => panel.id),
+    CONSUMER_MANIFEST.panels.map((panel) => panel.id),
   )
+  // Every manifest element id appears in the descriptor except the bespoke
+  // `component` references and the bare `icon` kind (not in the kit's union).
+  const projected = new Set(
+    desktopPanels(descriptor).flatMap((panel) =>
+      desktopPanelElements(panel).map((element) => element.id),
+    ),
+  )
+  for (const panel of CONSUMER_MANIFEST.panels) {
+    for (const element of flattenElements(panel.elements)) {
+      if (element.kind === "component" || element.kind === "icon") continue
+      assert.ok(
+        projected.has(element.id),
+        `${panel.id}/${element.id} did not reach the descriptor`,
+      )
+    }
+  }
   // Every panel element id is unique across the whole descriptor.
   const ids = new Set<string>()
   for (const panel of desktopPanels(descriptor)) {

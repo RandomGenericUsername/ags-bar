@@ -19,8 +19,10 @@ import type { IconSource } from "ags-platform/ports/icon-source"
 export interface BarItemBinding {
   /** Static widget class (e.g. `battery-widget`) the bar CSS addresses. */
   readonly className: string
-  /** The live glyph for the row's table-declared `(group, surface, key)`. */
+  /** The live glyph for the manifest slot the row names. */
   readonly icon: () => IconSource | null
+  /** The manifest slot's glyph size, when it differs from the kit default. */
+  readonly pixelSize?: number
   readonly label?: () => string | null
   readonly tooltip?: () => string
   /** State-derived extra class, evaluated reactively by the kit renderer. */

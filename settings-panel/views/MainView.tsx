@@ -27,7 +27,7 @@ import {
   bluetoothPowered,
   setBluetoothPowered,
 } from "../../services/bluetooth-service"
-import { wifiSignalIconKey } from "../../lib/wifi-signal"
+import { wifiSignalVariant } from "../../lib/wifi-signal"
 import { brightness, attachBrightnessPoll, writeBrightness } from "../brightness"
 import {
   panelMuted,
@@ -83,13 +83,14 @@ function wifiModel(): TileModel {
     return "Not connected"
   })()
   const key =
-    active && active.strength > 0 ? wifiSignalIconKey(active.strength) : "wifi"
+    active && active.strength > 0
+      ? wifiSignalVariant(active.strength, PANEL_ICON_SURFACE)
+      : "wifi"
   return {
     subtitle,
     active: wifiEnabled(),
-    iconOn:
-      variantSource("settings-panel", key) ?? variantSource("settings-panel", "wifi"),
-    iconOff: variantSource("settings-panel", "wifi-off"),
+    iconOn: variantSource("wifi", key) ?? variantSource("wifi", "full-badge"),
+    iconOff: variantSource("wifi-radio", "wifi-off"),
   }
 }
 
@@ -105,8 +106,8 @@ function bluetoothModel(): TileModel {
   return {
     subtitle,
     active: bluetoothPowered(),
-    iconOn: variantSource("settings-panel", "bluetooth"),
-    iconOff: variantSource("settings-panel", "bluetooth-off"),
+    iconOn: variantSource("bluetooth", "bluetooth-on-badge"),
+    iconOff: variantSource("bluetooth", "bluetooth-off-badge"),
   }
 }
 

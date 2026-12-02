@@ -113,7 +113,7 @@ check("connected devices stack as cards and never duplicate in Paired", () => {
 check("connected card: signal, name + tooltip, badge, connected-only battery, dBm tooltip", () => {
   for (const needle of [
     "BluetoothSignalIcon",
-    "bluetooth-signal-",
+    "bluetooth-signal",
     "bt-dev-name",
     "tooltipText={name}",
     'label="Connected"',

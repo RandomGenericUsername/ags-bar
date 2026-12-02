@@ -10,7 +10,13 @@
  * glyph) — one rule set, two enforcements, so they cannot drift.
  *
  * Usage:
- *   node validate-cli.ts --icons <icons.json> [--layout <bar.json>] [--expect-schema-version <n>]
+ *   node validate-cli.ts --icons <icons.json> [--manifest <icon-consumer.json>]
+ *                        [--layout <bar.json>] [--expect-schema-version <n>]
+ *
+ * `--manifest` defaults to the tag's own `icon-consumer.json` (built from the
+ * authored `icon-consumer.yaml`); the icon groups are DERIVED from it, so the
+ * install gate validates the same bindings the app renders. There is no
+ * generated per-file group table to drift (REQ-155).
  *
  * `--layout` is optional: with no `bar.json` the repo-default layout is the
  * always-non-null floor of the chain (AD-9/AD-18), so the gate validates the
@@ -44,6 +50,8 @@ import { readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { BAR_MANIFEST } from "./bar-manifest.ts"
+import { deriveIconGroups } from "./icon-inventory.ts"
+import { readConsumerManifest } from "ags-platform/ports/consumer-manifest"
 import { DEFAULT_LAYOUT } from "./layout.default.ts"
 import { checkSchemaVersion, EXPECTED_SCHEMA_VERSION, validateIcons, validateLayout } from "./validate.ts"
 import type { BarIssue } from "./validate.ts"
@@ -58,6 +66,7 @@ function usage(): string {
 /** The argv shape this gate accepts. `--layout` is optional (see above). */
 interface CliArgs {
   readonly iconsPath: string
+  readonly manifestPath: string
   readonly layoutPath: string | null
   readonly expectSchemaVersion: number
 }
@@ -65,12 +74,15 @@ interface CliArgs {
 /** Parse argv. Throws an `Error` whose message is the usage failure. */
 function parseArgs(argv: readonly string[]): CliArgs {
   let iconsPath: string | null = null
+  let manifestPath = join(HERE, "..", "icon-consumer.json")
   let layoutPath: string | null = null
   let expectSchemaVersion = EXPECTED_SCHEMA_VERSION
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === "--icons" && i + 1 < argv.length) {
       iconsPath = argv[++i]
+    } else if (arg === "--manifest" && i + 1 < argv.length) {
+      manifestPath = argv[++i]
     } else if (arg === "--layout" && i + 1 < argv.length) {
       layoutPath = argv[++i]
     } else if (arg === "--expect-schema-version" && i + 1 < argv.length) {
@@ -85,7 +97,7 @@ function parseArgs(argv: readonly string[]): CliArgs {
     }
   }
   if (iconsPath === null) throw new Error(usage())
-  return { iconsPath, layoutPath, expectSchemaVersion }
+  return { iconsPath, manifestPath, layoutPath, expectSchemaVersion }
 }
 
 /** Read + parse a JSON file. Throws an `Error` naming the path. */
@@ -188,8 +200,24 @@ export function run(argv: readonly string[]): {
   } else {
     layout = DEFAULT_LAYOUT
   }
+  let manifest
+  try {
+    manifest = readConsumerManifest(readJson(args.manifestPath))
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return { code: 2, stdout: "", stderr: `consumer manifest: ${reason}\n` }
+  }
   const layoutResult = validateLayout(layout, BAR_MANIFEST.capabilities)
-  const iconsResult = validateIcons(icons as Record<string, unknown>, BAR_MANIFEST.iconGroups)
+  let iconsResult: ReturnType<typeof validateIcons>
+  try {
+    iconsResult = validateIcons(
+      icons as Record<string, unknown>,
+      deriveIconGroups(manifest, icons as Record<string, unknown>),
+    )
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return { code: 1, stdout: "", stderr: `error missing-icon-group: ${reason}\n` }
+  }
   issues.push(...layoutResult.issues, ...iconsResult.issues)
   const errors = issues.filter((i) => i.severity === "error")
   const warnings = issues.filter((i) => i.severity === "warning")

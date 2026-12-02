@@ -5,8 +5,9 @@
 // runtime-emitted `$XDG_STATE_HOME/dotfiles/current/icons/icons.json` once per
 // process, validates it, caches it, and falls back to the bundled
 // `registryProvider` with ONE warning when the artifact is missing/unreadable.
-// `ags-platform v1.8.2` carries the consumer-declaration contract this repo
-// also emits. The bar no longer keeps a second copy of that reader.
+// `ags-platform v1.9.0` carries the consumer-manifest contract this repo
+// authors (`icon-consumer.yaml`) and validates at build/startup. The bar no
+// longer keeps a second copy of that reader.
 //
 // DEGRADE, NEVER CRASH. A missing artifact is the platform's fallback path, so
 // today's rendering survives instead of blanking every glyph.

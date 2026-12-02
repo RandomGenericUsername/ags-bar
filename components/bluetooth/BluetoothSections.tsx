@@ -4,6 +4,7 @@ import { Gtk } from "ags/gtk4"
 import Pango from "gi://Pango?version=1.0"
 import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
+import { panelGlyph } from "../../lib/panel-glyphs"
 import {
   bluetoothBusy,
   bluetoothDevices,
@@ -75,7 +76,8 @@ function Glyph({
   pixelSize: number
   cls?: string
 }) {
-  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, name)
+  const glyph = panelGlyph(name)
+  const src = resolveVariant(glyph.group, PANEL_ICON_SURFACE, glyph.variant)
   return (
     <image
       class={cls ?? ""}
@@ -100,7 +102,7 @@ export function BluetoothSignalIcon({ rssi }: { rssi: Accessor<number> }) {
   const seen = createComputed(() => rssi() < 0)
   const src = createComputed(() =>
     seen()
-      ? resolveVariant("settings-panel", PANEL_ICON_SURFACE, "bluetooth-signal-" + signalVariant(rssi()))
+      ? resolveVariant("bluetooth-signal", PANEL_ICON_SURFACE, signalVariant(rssi()))
       : null,
   )
   return (

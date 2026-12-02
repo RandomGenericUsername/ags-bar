@@ -15,7 +15,8 @@ import {
   BAR_ICON_SURFACE,
   PANEL_ICON_SURFACE,
 } from "../../lib/icon-surfaces.ts"
-import { BAR_MANIFEST } from "../../bar/bar-manifest.ts"
+import { deriveIconGroups } from "../../bar/icon-inventory.ts"
+import { CONSUMER_MANIFEST } from "./fixtures/consumer.ts"
 
 /**
  * The surface-aware migration (REQ-028; slice 7.1 of `add-icon-workbench`).
@@ -79,9 +80,9 @@ function providerWithArtifacts(present: boolean = true) {
   })
 }
 
-test("the manifest is the schema_major 2 projection (23 groups)", () => {
+test("the manifest is the schema_major 2 projection (27 groups)", () => {
   assert.equal(manifest.schemaVersion, 2)
-  assert.equal(groupNames().length, 23)
+  assert.equal(groupNames().length, 27)
 })
 
 test("a schema_major 1 manifest is rejected by name, not half-read", () => {
@@ -254,7 +255,7 @@ test("the media transport row resolves its glyphs on the container surface", () 
   // it from its `surface` prop (panel/tray -> dark-glass, strip -> wallpaper).
   assert.match(text, /const glyphSurface = transportIconSurface\(surface\)/)
   const groups = new Set<string>()
-  for (const match of text.matchAll(/\bicon\("(media-[a-z-]+)"/g)) {
+  for (const match of text.matchAll(/\bicon\("(media)"/g)) {
     const open = (match.index ?? 0) + "icon".length
     const args = callArgs(text, open)
     assert.equal(
@@ -265,11 +266,7 @@ test("the media transport row resolves its glyphs on the container surface", () 
     assert.equal(args[2].trim(), "glyphSurface", `icon("${match[1]}") uses the container surface`)
     groups.add(match[1])
   }
-  assert.deepEqual(
-    [...groups].sort(),
-    ["media-controls", "media-transport", "media-transport-panel"],
-    "every media transport group is covered",
-  )
+  assert.deepEqual([...groups].sort(), ["media"], "every transport glyph is the media family")
 })
 
 test("the fixed call sites resolve against the committed artifact", () => {
@@ -284,13 +281,13 @@ test("the fixed call sites resolve against the committed artifact", () => {
     // The brightness slider paints on the dark-glass settings panel.
     ["brightness", PANEL_ICON_SURFACE, "default", "brightness@dark-glass.svg"],
     // The bar strip paints on the wallpaper band.
-    ["media-controls", BAR_ICON_SURFACE, "shuffle", "media-controls-shuffle@wallpaper.svg"],
-    ["media-transport", BAR_ICON_SURFACE, "previous", "media-transport-previous@wallpaper.svg"],
-    ["media-transport-panel", BAR_ICON_SURFACE, "play", "media-transport-panel-play@wallpaper.svg"],
+    ["media", BAR_ICON_SURFACE, "shuffle", "media-controls-shuffle@wallpaper.svg"],
+    ["media", BAR_ICON_SURFACE, "previous", "media-transport-previous@wallpaper.svg"],
+    ["media", BAR_ICON_SURFACE, "play-filled", "media-transport-panel-play@wallpaper.svg"],
     // The panel page and the tray dropdown stay on the glass surface.
-    ["media-controls", PANEL_ICON_SURFACE, "repeat", "media-controls-repeat@dark-glass.svg"],
-    ["media-transport", PANEL_ICON_SURFACE, "next", "media-transport-next@dark-glass.svg"],
-    ["media-transport-panel", PANEL_ICON_SURFACE, "play", "media-transport-panel-play@dark-glass.svg"],
+    ["media", PANEL_ICON_SURFACE, "repeat", "media-controls-repeat@dark-glass.svg"],
+    ["media", PANEL_ICON_SURFACE, "next", "media-transport-next@dark-glass.svg"],
+    ["media", PANEL_ICON_SURFACE, "pause-filled", "media-transport-panel-pause@dark-glass.svg"],
   ]
   for (const [group, surface, variant, artifact] of cases) {
     const source = provider.resolve(group, surface, variant)
@@ -300,9 +297,9 @@ test("the fixed call sites resolve against the committed artifact", () => {
   }
 })
 
-test("every declared bar icon group exists and its state keys resolve on the bar surface", () => {
+test("every manifest-derived bar icon group resolves its state keys on its surface", () => {
   const provider = providerWithArtifacts()
-  for (const declaration of BAR_MANIFEST.iconGroups) {
+  for (const declaration of deriveIconGroups(CONSUMER_MANIFEST, manifest)) {
     assert.ok(
       manifest[declaration.name] !== undefined,
       `${declaration.name} is a manifest group`,
@@ -314,7 +311,9 @@ test("every declared bar icon group exists and its state keys resolve on the bar
     ["microphone", "microphone-mic-on"],
     ["battery", "discharging-50"],
     ["bluetooth", "bluetooth-on"],
-    ["network", "wifi-high"],
+    ["wifi", "high"],
+    ["wifi-status", "no-internet"],
+    ["ethernet", "connected"],
     ["power-menu", "default"],
     ["settings", "default"],
   ]

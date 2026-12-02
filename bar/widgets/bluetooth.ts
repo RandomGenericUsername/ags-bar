@@ -9,15 +9,15 @@
 import { createComputed } from "ags"
 import { overlays } from "../../kit/overlay"
 import { resolveIcon } from "../../lib/icons"
-import { widgetIconByStateKey } from "../layout-table"
+import { manifestSlotIcon } from "../consumer"
 import { bluetoothStateKey } from "../../lib/bluetooth-icon"
 import { createBluetoothReadModel } from "../../domains/bluetooth/astal"
 import type { BluetoothReading } from "../../domains/bluetooth/read-model"
 import { bluetoothPopupVisible } from "../../components/bluetooth/state"
 import type { BarItemBinding } from "../items"
 
-const bluetoothIcon = widgetIconByStateKey(
-  "bluetooth",
+const bluetoothIcon = manifestSlotIcon(
+  "bar-bluetooth",
   (s: BluetoothReading) => bluetoothStateKey(s.powered),
 )
 

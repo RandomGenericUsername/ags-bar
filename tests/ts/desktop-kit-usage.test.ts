@@ -15,14 +15,15 @@ import {
   type DesktopNode,
 } from "ags-platform/kit/desktop/views"
 import { buildKitDescriptor } from "../../bar/kit-descriptor.ts"
+import { buildBarDescriptor } from "../../bar/manifest-descriptor.ts"
 import {
   APP_CONTENT_IDS,
   BAR_LAYOUT_TABLE,
   DEFAULT_BAR_ICON_SIZE,
-  PANEL_LAYOUT_TABLE,
-  buildBarDescriptor,
   isKitModeledRow,
 } from "../../bar/layout-table.ts"
+import { manifestSlot } from "../../bar/consumer-model.ts"
+import { CONSUMER_MANIFEST } from "./fixtures/consumer.ts"
 import { DEFAULT_LAYOUT } from "../../bar/layout.default.ts"
 import { barItemClass, barItemIdFromClasses } from "../../bar/pointer.ts"
 import { sampleLayoutState } from "./fixtures/layout-state.ts"
@@ -70,7 +71,7 @@ function read(relative: string): string {
 }
 
 test("the table projects into a valid, JSON-serialisable kit descriptor", () => {
-  const descriptor = buildKitDescriptor(sampleLayoutState())
+  const descriptor = buildKitDescriptor(sampleLayoutState(), CONSUMER_MANIFEST)
   assert.deepEqual(validateDesktopDescriptor(descriptor), [])
   assert.deepEqual(parseDesktopDescriptor(clone(descriptor)), descriptor)
 
@@ -113,14 +114,14 @@ test("every table row is either kit-modeled or explicitly app content", () => {
     ...(DEFAULT_LAYOUT.sections.center ?? []),
     ...(DEFAULT_LAYOUT.sections.end ?? []),
   ].map((entry) => entry.id)
-  const kitIds = new Set(barItemIds(buildKitDescriptor(sampleLayoutState())))
+  const kitIds = new Set(barItemIds(buildKitDescriptor(sampleLayoutState(), CONSUMER_MANIFEST)))
   const projected = ids.filter((id) => kitIds.has(id) || APP_CONTENT_IDS.has(id))
   assert.deepEqual(projected, renderedIds)
 })
 
 test("renderDesktopBar renders every kit row in table order", () => {
   const state = sampleLayoutState()
-  const descriptor = buildKitDescriptor(state)
+  const descriptor = buildKitDescriptor(state, CONSUMER_MANIFEST)
   const view = renderDesktopBar(descriptor, { icons })
   const nodes = walk(view.bar)
 
@@ -152,7 +153,7 @@ test("renderDesktopBar renders every kit row in table order", () => {
 
 test("the rendered kit layout agrees with the table's icon addresses", () => {
   const state = sampleLayoutState()
-  const descriptor = buildKitDescriptor(state)
+  const descriptor = buildKitDescriptor(state, CONSUMER_MANIFEST)
   const view = renderDesktopBar(descriptor, { icons })
 
   const sourceName = (node: Extract<DesktopNode, { kind: "image" }>): string => {
@@ -179,20 +180,20 @@ test("the rendered kit layout agrees with the table's icon addresses", () => {
   assert.deepEqual(barNames, expectedBar)
   assert.deepEqual(panelNames, expectedPanel)
 
-  // The table itself declares the same address for the battery row.
-  const battery = BAR_LAYOUT_TABLE.find((row) => row.id === "battery")
-  assert.equal(battery?.iconGroup, "battery")
-  assert.equal(battery?.surface, "wallpaper")
-  assert.equal(battery?.iconSize, 36)
+  // The manifest slot declares the same address for the battery row.
+  const battery = manifestSlot(CONSUMER_MANIFEST, "bar-battery")
+  assert.equal(battery.group, "battery")
+  assert.equal(battery.surface, "wallpaper")
+  assert.equal(battery.size, 36)
 })
 
 test("the kit descriptor and the workbench descriptor carry the same rows", () => {
   const state = sampleLayoutState()
-  const kit = buildKitDescriptor(state)
+  const kit = buildKitDescriptor(state, CONSUMER_MANIFEST)
   const presentRows = BAR_LAYOUT_TABLE.filter(
     (row) => row.present === undefined || row.present(state),
   )
-  const workbench = buildBarDescriptor(state)
+  const workbench = buildBarDescriptor(state, CONSUMER_MANIFEST)
   const kitRows = presentRows.filter(isKitModeledRow)
 
   assert.equal(workbench.length, presentRows.length)
@@ -224,12 +225,14 @@ test("the kit descriptor and the workbench descriptor carry the same rows", () =
   // the full panel inventory's settings-main section ids (REQ-031).
   assert.deepEqual(
     kit.panel.rows.map((row) => row.id),
-    PANEL_LAYOUT_TABLE.map((row) => `connectivity-${row.slot}`),
+    ["panel-wifi", "panel-bluetooth", "panel-hyprmod", "panel-display", "panel-sound"].map(
+      (slot) => `connectivity-${slot}`,
+    ),
   )
 })
 
 test("the kit's inert mode strips every handler (the workbench path)", () => {
-  const descriptor = buildKitDescriptor(sampleLayoutState())
+  const descriptor = buildKitDescriptor(sampleLayoutState(), CONSUMER_MANIFEST)
   const inert = renderDesktopBar(descriptor, { icons, inert: true })
   const buttons = [...walk(inert.bar), ...walk(inert.panel)].filter(
     (node): node is Extract<DesktopNode, { kind: "button" }> => node.kind === "button",
@@ -255,6 +258,8 @@ test("the live adapter imports the kit and re-implements no bar-item markup", ()
   assert.doesNotMatch(adapter, /<(button|image|label|slider)\b/, "no local widget markup")
 
   // Every kit-modeled binding is data only: no JSX, no pixel/class markup.
+  // A glyph SIZE is manifest data (`manifestSlotSize`) — the battery's 36px
+  // exception lives in the slot, not in the widget.
   for (const file of [
     "../../bar/widgets/battery.ts",
     "../../bar/widgets/bluetooth.ts",
@@ -263,9 +268,10 @@ test("the live adapter imports the kit and re-implements no bar-item markup", ()
   ]) {
     const source = read(file)
     assert.doesNotMatch(source, /<(button|image|label|box|slider)\b/, `${file} has no markup`)
-    assert.doesNotMatch(source, /pixel_?[sS]ize/, `${file} does not size glyphs`)
+    assert.doesNotMatch(source, /pixel_Size|pixelSize:\s*\d/, `${file} does not hardcode glyph size`)
     assert.doesNotMatch(source, /\bclass=/, `${file} does not set widget classes`)
   }
+  assert.match(read("../../bar/widgets/battery.ts"), /manifestSlotSize\("bar-battery"\)/)
 
   // The retired per-item presentational files and dispatcher are gone.
   for (const gone of [

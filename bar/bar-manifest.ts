@@ -10,13 +10,12 @@
  * imported by the stock-runner test suite and by the plain-`node`
  * `validate-cli.ts`). The icon-group table is a GENERATED data module
  * (`bar/bar-manifest.generated.ts`) produced by
- * `node scripts/gen-bar-manifest.mjs`; the generator walks the layout/panel
- * tables and the bundled `icons.json`, and `--check` fails if the table drifts.
- * Do not hand-edit the generated table (REQ-154).
+ * `icon-consumer.yaml` (doc 118): the install gate derives the icon groups
+ * from the manifest and the bundled `icons.json`, so there is NO generated
+ * group table to drift (REQ-155).
  */
 
 import { CAPABILITIES, type CapabilityDecl } from "./capabilities.ts"
-import { ICON_GROUPS } from "./bar-manifest.generated.ts"
 
 /** Re-exported: the validator and tests import the capability type here. */
 export type { CapabilityDecl }
@@ -36,15 +35,17 @@ export interface IconGroupDecl {
   readonly states: readonly string[]
 }
 
-/** The whole declaration surface the validators run over. */
+/**
+ * The whole declaration surface the LAYOUT validator runs over. Icon groups
+ * are not declared here any more: they are derived from `icon-consumer.yaml`
+ * (see `bar/icon-inventory.ts`), which is the one binding source.
+ */
 export interface BarManifest {
   readonly capabilities: readonly CapabilityDecl[]
-  readonly iconGroups: readonly IconGroupDecl[]
 }
 
-export { CAPABILITIES, ICON_GROUPS }
+export { CAPABILITIES }
 
 export const BAR_MANIFEST: BarManifest = {
   capabilities: CAPABILITIES,
-  iconGroups: ICON_GROUPS,
 }

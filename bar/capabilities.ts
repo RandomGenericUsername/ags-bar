@@ -18,19 +18,15 @@
  * capability is single-instance today (the repo default names each widget
  * exactly once), so a repeated id is `duplicate-widget`.
  *
- * `iconGroup` is the `icons.json` group the widget resolves glyphs from, if
- * any. Glyph-less widgets (workspaces, clock) carry none.
- *
- * `recording` deliberately carries NO `iconGroup` (REQ-154): the bar reserves
- * a slot and asks the capture process to draw the cluster, so the bar itself
- * paints no `capture-tool` glyph. That group is dark-glass-only and belongs to
- * the capture instance, not this consumer.
+ * A capability does NOT carry its icon address (REQ-155): the manifest's slots
+ * are the only place an icon is bound. `recording` deliberately has no slot at
+ * all — the bar reserves the space and asks the capture process to draw the
+ * cluster, so the bar itself paints no `capture-tool` glyph.
  */
 export interface CapabilityDecl {
   readonly id: string
   readonly params: readonly string[]
   readonly multi: boolean
-  readonly iconGroup?: string
 }
 
 /**
@@ -42,16 +38,16 @@ export interface CapabilityDecl {
 export const CAPABILITIES: readonly CapabilityDecl[] = [
   { id: "workspaces", params: [], multi: false },
   { id: "clock", params: [], multi: false },
-  { id: "tray", params: [], multi: false, iconGroup: "tray" },
+  { id: "tray", params: [], multi: false },
   { id: "media-strip", params: [], multi: false },
   { id: "recording", params: [], multi: false },
-  { id: "audio-output", params: [], multi: false, iconGroup: "volume" },
-  { id: "audio-mic", params: [], multi: false, iconGroup: "microphone" },
-  { id: "battery", params: [], multi: false, iconGroup: "battery" },
-  { id: "bluetooth", params: [], multi: false, iconGroup: "bluetooth" },
-  { id: "network", params: [], multi: false, iconGroup: "network" },
-  { id: "btop", params: [], multi: false, iconGroup: "btop" },
-  { id: "thunderbird", params: [], multi: false, iconGroup: "thunderbird" },
-  { id: "settings", params: [], multi: false, iconGroup: "settings" },
-  { id: "power-menu", params: [], multi: false, iconGroup: "power-menu" },
+  { id: "audio-output", params: [], multi: false },
+  { id: "audio-mic", params: [], multi: false },
+  { id: "battery", params: [], multi: false },
+  { id: "bluetooth", params: [], multi: false },
+  { id: "network", params: [], multi: false },
+  { id: "btop", params: [], multi: false },
+  { id: "thunderbird", params: [], multi: false },
+  { id: "settings", params: [], multi: false },
+  { id: "power-menu", params: [], multi: false },
 ]

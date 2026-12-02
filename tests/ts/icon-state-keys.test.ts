@@ -126,14 +126,23 @@ test("an unknown state key blanks, never throws", () => {
 })
 
 test("a surface the group does not serve blanks LOUDLY, never borrows another surface's art", () => {
-  // `network` is a wallpaper-only group (a panel row asking for its glyph has
-  // no legal drawing; the ref is wrong, not the manifest).
-  const ref = iconByStateKey("network", PANEL_ICON_SURFACE, () => "wifi-full")
+  // `wifi-status` is a wallpaper-only BAR-ONLY family (doc 118 §7: a panel row
+  // asking for it has no legal drawing; the ref is wrong, not the manifest).
+  const ref = iconByStateKey("wifi-status", PANEL_ICON_SURFACE, () => "no-internet")
   assert.equal(resolveIconSource(provider, ref, undefined), null)
 })
 
 test("every declared state key names a variant that exists in its group", () => {
-  for (const name of ["volume", "microphone", "power-mode", "battery", "network"]) {
+  for (const name of [
+    "volume",
+    "microphone",
+    "power-mode",
+    "battery",
+    "wifi",
+    "wifi-status",
+    "ethernet",
+    "bluetooth",
+  ]) {
     const g = group(name)
     assert.ok(g?.bar_mappings, `${name} must declare bar_mappings`)
     const variantNames = new Set(g.variants.map((v) => v.name))

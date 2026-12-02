@@ -11,7 +11,7 @@ import { createComputed } from "ags"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { overlays } from "../../kit/overlay"
 import { resolveIcon } from "../../lib/icons"
-import { widgetIconByStateKey } from "../layout-table"
+import { manifestSlotIcon, manifestSlotSize } from "../consumer"
 import { batteryStateKey } from "../../components/battery/battery-icon"
 import {
   formatBatteryStatusLine,
@@ -25,8 +25,8 @@ import type { BarItemBinding } from "../items"
 /** Tooltip fallback when the daemon reports no capacity at all. */
 const NO_PERCENTAGE = "—"
 
-const batteryIcon = widgetIconByStateKey(
-  "battery",
+const batteryIcon = manifestSlotIcon(
+  "bar-battery",
   (s: BatteryReading) => batteryStateKey(s.percentage, s.charging),
 )
 
@@ -37,6 +37,9 @@ export function createBatteryBinding(pointerX: () => number | null): BarItemBind
   return {
     className: "battery-widget",
     icon: source,
+    // The battery glyph is larger than the rest of the bar by design; the
+    // manifest slot is where that exception now lives.
+    pixelSize: manifestSlotSize("bar-battery"),
     visible: () => reading().isPresent,
     tooltip: () => {
       // Both halves of this line are presentation decisions, made in

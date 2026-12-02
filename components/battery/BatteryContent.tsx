@@ -83,7 +83,7 @@ function modeIconPath(mode: PowerMode): IconSource | null {
 }
 
 function settingsGlyph(): IconSource | null {
-  const path = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "settings")
+  const path = resolveVariant("settings", PANEL_ICON_SURFACE, "default")
   return path === null ? null : { kind: "file", path }
 }
 

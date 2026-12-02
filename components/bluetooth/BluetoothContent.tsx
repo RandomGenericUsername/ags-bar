@@ -84,7 +84,7 @@ function BluetoothSignalIcon({ rssi }: { rssi: Accessor<number> }) {
   const seen = createComputed(() => rssi() < 0)
   const src = createComputed(() =>
     seen()
-      ? resolveVariant("settings-panel", PANEL_ICON_SURFACE, "bluetooth-signal-" + signalVariant(rssi()))
+      ? resolveVariant("bluetooth-signal", PANEL_ICON_SURFACE, signalVariant(rssi()))
       : null,
   )
   return (

@@ -96,7 +96,7 @@ function renderRow(row: BarLayoutRow, bindings: BarBindings): JSX.Element | null
         node={IconSlot({
           id: row.id,
           source: binding.icon,
-          pixelSize: row.iconSize,
+          pixelSize: binding.pixelSize,
           label: binding.label,
           tooltip: binding.tooltip,
           stateClass: binding.stateClass,

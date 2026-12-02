@@ -5,15 +5,18 @@ import { fileURLToPath } from "node:url"
 import { dirname, join } from "node:path"
 import { BAR_MANIFEST } from "../../bar/bar-manifest.ts"
 import { DEFAULT_LAYOUT } from "../../bar/layout.default.ts"
+import { CONSUMER_MANIFEST } from "./fixtures/consumer.ts"
 
 /**
  * The pure `bar-manifest` (spine AD-14; ags-bar-validation task 1.1).
  *
  * This suite importing the manifest under plain `node --test` IS the purity
- * check: `bar-manifest.ts` carries zero imports, so a GJS/GTK/`ags` edge
- * introduced there fails here with a resolve error on a stock runner — long
- * before the bar tries to bundle it. The structural pins below keep the
- * declarations and the artifacts they describe in agreement.
+ * check: `bar-manifest.ts` carries zero runtime imports, so a GJS/GTK/`ags`
+ * edge introduced there fails here with a resolve error on a stock runner.
+ *
+ * Icon groups are no longer declared here (REQ-155): the authored
+ * `icon-consumer.yaml` binds every glyph, and the install gate derives the
+ * group set from it. These tests keep the CAPABILITY declarations honest.
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -22,15 +25,6 @@ const iconsJson = JSON.parse(readFileSync(join(AGS, "icons.json"), "utf8")) as R
   string,
   unknown
 >
-
-interface ArtifactGroup {
-  bar_mappings?: { states: Record<string, string> }
-}
-
-function artifactGroup(name: string): ArtifactGroup | null {
-  const value = iconsJson[name]
-  return value !== null && typeof value === "object" ? (value as ArtifactGroup) : null
-}
 
 function defaultLayoutIds(): string[] {
   return [
@@ -61,33 +55,21 @@ test("no capability takes params today, and none repeats", () => {
   }
 })
 
-test("every capability icon group is a declared icon group", () => {
-  const groups = new Set(BAR_MANIFEST.iconGroups.map((g) => g.name))
+test("icon groups are bound ONLY by the consumer manifest", () => {
+  // A capability carries no icon address; the manifest's slots do.
   for (const capability of BAR_MANIFEST.capabilities) {
-    if (capability.iconGroup !== undefined) {
-      assert.ok(
-        groups.has(capability.iconGroup),
-        `${capability.id} names undeclared icon group ${capability.iconGroup}`,
-      )
-    }
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(capability, "iconGroup"),
+      false,
+      `${capability.id} still carries an iconGroup`,
+    )
   }
-})
-
-test("every declared icon group exists in icons.json", () => {
-  for (const group of BAR_MANIFEST.iconGroups) {
-    assert.ok(artifactGroup(group.name) !== null, `${group.name} is not an icons.json group`)
-  }
-})
-
-test("declared states agree with the artifact bar_mappings tables", () => {
-  for (const group of BAR_MANIFEST.iconGroups) {
-    const artifact = artifactGroup(group.name)
-    assert.ok(artifact !== null)
-    const table = artifact.bar_mappings?.states ?? {}
-    assert.deepEqual(
-      [...group.states].sort(),
-      Object.keys(table).sort(),
-      `${group.name}: manifest states drifted from icons.json bar_mappings`,
+  const bound = new Set(CONSUMER_MANIFEST.slots.map((slot) => slot.group))
+  assert.ok(bound.size > 0)
+  for (const group of bound) {
+    assert.ok(
+      iconsJson[group] !== undefined,
+      `manifest slot group ${group} is not an icons.json group`,
     )
   }
 })

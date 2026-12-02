@@ -15,6 +15,8 @@ import {
 import type { BarLayout } from "../../kit/layout.ts"
 import type { CapabilityDecl, IconGroupDecl } from "../../bar/bar-manifest.ts"
 import { BAR_MANIFEST } from "../../bar/bar-manifest.ts"
+import { deriveIconGroups } from "../../bar/icon-inventory.ts"
+import { CONSUMER_MANIFEST } from "./fixtures/consumer.ts"
 import { DEFAULT_LAYOUT } from "../../bar/layout.default.ts"
 
 /**
@@ -172,8 +174,10 @@ const iconsJson = JSON.parse(
   readFileSync(join(HERE, "..", "..", "icons.json"), "utf8"),
 ) as Record<string, unknown>
 
-test("the real icons.json validates against the real declarations", () => {
-  const result = validateIcons(iconsJson, BAR_MANIFEST.iconGroups)
+test("the real icons.json validates against the manifest-derived group set", () => {
+  // The icon groups are DERIVED from the authored consumer manifest (REQ-155);
+  // there is no second declaration to drift.
+  const result = validateIcons(iconsJson, deriveIconGroups(CONSUMER_MANIFEST, iconsJson))
   assert.deepEqual(result.issues, [])
   assert.equal(result.ok, true)
 })

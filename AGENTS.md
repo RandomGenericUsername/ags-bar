@@ -57,22 +57,24 @@ mode=restart  holdsUnsavedState=false
   renderer or a widget registry. The three app-content rows (media strip, SNI
   tray, recording slot) and the mic live dot stay in the rich/foreign shell;
   `APP_CONTENT_IDS` declares that partition and the kit-usage test pins it.
-- **Panels are the same kit, from ONE table.** `bar/layout-table.ts` owns
-  `PANEL_TABLE` (every panel/popup the bar can open: trigger `nodeId`, open-state
-  key, parent, width, visibility, header, sections/controls/slots, footer) and
-  `PANEL_LAYOUT_TABLE` (the settings main-view rows it projects into it).
-  A bar-level trigger `nodeId` is the EMITTED descriptor slot id
+- **Panels are the same kit, declared in ONE manifest.** The authored
+  `icon-consumer.yaml` owns every panel/popup the bar can open: id, label,
+  trigger `{slot, open}`, parent, `visibleWhen`, elements. `bar/layout-table.ts`
+  keeps PLACEMENT (`BAR_LAYOUT_TABLE`, now slot ids only) and the live settings
+  row list (`PANEL_LAYOUT_TABLE`) until phase 2 moves panel rendering onto the
+  manifest. A bar-level trigger names the manifest slot id
   (`bar-settings`/`bar-network`/`bar-bluetooth`/`bar-battery`/`bar-audio`/
-  `bar-media`), never the layout-table id; in-panel popovers trigger from a
-  control id inside their owner (`panel-audio-gear`, `panel-wifi-popup-gear`).
-  Do not reintroduce a consumer-side trigger→slot alias.
-  `buildDescriptor`/`buildKitDescriptor` emit `panels` + `state` from it; the
-  live settings stack, subview header, battery popup and in-panel popovers
-  render through `ags-platform/kit/desktop/panels` with app handlers. Do not
-  re-add a per-panel frame/header/row/slider implementation or a second panel
-  list: extend the table and the kit. Domain content the kit does not model
-  (signal ladders, connect/pair rows, password entry, speed-test grid, battery
-  mode rail, transport/mixer) stays app-owned.
+  `bar-media`); in-panel popovers trigger from an element id inside their owner
+  (`panel-audio-gear`, `panel-wifi-popup-gear`). Do not reintroduce a
+  consumer-side trigger→slot alias or a second panel list.
+  `bar/manifest-descriptor.ts` emits the descriptor's `bar`, `panel`, `panels`
+  and `state` from the manifest + live values; the live settings stack, subview
+  header, battery popup and in-panel popovers render through
+  `ags-platform/kit/desktop/panels` with app handlers. Do not re-add a
+  per-panel frame/header/row/slider implementation. Domain content the kit does
+  not model (signal ladders, connect/pair rows, password entry, speed-test
+  grid, battery mode rail, transport/mixer) stays app-owned and is declared as
+  a `component` element.
 - **Layout tokens are TSX-owned and app-namespaced.** A skin is palette/ink +
   paint + rhythm and carries no structure or variant. Widgets read
   `layout.ags.*` tokens through `appearance.value(path, fallback)`; the settings
@@ -107,14 +109,17 @@ AD-37: installed tags are immutable and writable state lives under XDG.
   `dark-glass` in the panels — and a state key resolves through
   `bar_mappings.states` unchanged. No `system-*` rows and no variant-name
   string surgery.
-- **Icon inventory is generated, not hand-listed.** `bar/capabilities.ts` is
-  the capability source; `bar/bar-manifest.generated.ts` (the icon-group set +
-  `bar_mappings.states` vocabulary) and the root `icon-consumers.yaml`
-  (`version: 1`, `id: bar`, `Bar`/`Panels` categories) are produced by
-  `node scripts/gen-bar-manifest.mjs` from the capability declarations, the
-  layout/panel tables and the bundled `icons.json`. `make icons-check`
-  (`--check`) fails on any drift. Never hand-edit either artifact; extend the
-  table/capability and regenerate.
+- **ONE authored consumer manifest.** The root `icon-consumer.yaml`
+  (`version: 1`, `id: bar`; doc 118 §4) declares the bar strip slots and every
+  panel/element. `make consumer` builds `icon-consumer.json` from it (python3 +
+  PyYAML at build; the app imports JSON and validates with
+  `readConsumerManifest`/`lintConsumerManifest`) and derives
+  `consumer-registry.json` from `bar/consumer-registry.ts`. `make
+  consumer-check` fails on drift. Never hand-edit the JSON or the registry;
+  edit the YAML or the code maps and regenerate. `bar/capabilities.ts` is the
+  capability (placement) source only — it carries no icon address. The
+  `icon-consumers.yaml` declaration and `bar/bar-manifest.generated.ts` are
+  retired (REQ-155).
 - The repo `icons.json` stays a build/install artifact: it is the pinned
   platform's `icons.json` **byte for byte** (AD-37). Provisioning verifies it;
   no second producer, and the app never writes it.
@@ -137,11 +142,11 @@ AD-37: installed tags are immutable and writable state lives under XDG.
   `state.ts`); the setting applies live even though appearance is
   restart-mode. Never write `clipboard/config.json` from the bar.
 - `$XDG_STATE_HOME/ags/bar-layout.json` is the bar's **layout descriptor** for
-  the Icon Workbench (REQ-029), not user config and not a layout override. It
-  is emitted at startup from `bar/layout-table.ts` (the same table the bar
-  renders from) and refreshed as readings move; the write is atomic
-  (`bar/descriptor-write.ts`: mkdir → sibling temp → rename). The workbench
-  reads it because apps may not import apps.
+  the Icon Workbench (REQ-029/REQ-155), not user config and not a layout
+  override. It is emitted at startup FROM `icon-consumer.yaml` plus the live
+  readings (`bar/manifest-descriptor.ts`) and refreshed as readings move; the
+  write is atomic (`bar/descriptor-write.ts`: mkdir → sibling temp → rename).
+  The workbench reads it because apps may not import apps.
 
 ## 4. Ticket flow
 
@@ -166,8 +171,9 @@ no self-hosted runner and no CI secret dependency.
   install-time/state documentation and the platform `checkAppRepo` gate.
 - `make drift` — vendored generated contract + shared event client against the
   canonical `contracts` tuple.
-- `make icons-check` — regenerates the manifest/consumer declaration in memory
-  and fails if either committed artifact differs (REQ-154).
+- `make consumer-check` — regenerates `icon-consumer.json` +
+  `consumer-registry.json` from the authored YAML/code maps and fails if either
+  committed artifact differs (REQ-155). `make icons-check` is its alias.
 - `make typecheck` — LOCAL: needs `ags` on PATH plus GIR/Astal; generates
   machine-specific `@girs/` and `env.d.ts` (gitignored).
 - `make bundle` — LOCAL: `ags bundle app.tsx build/ags-bar.js`.

@@ -9,7 +9,7 @@
 import { execAsync } from "ags/process"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { resolveIcon } from "../../lib/icons"
-import { widgetIconByVariant } from "../layout-table"
+import { manifestSlotIcon } from "../consumer"
 import { setIconCenterX, toggle } from "../../settings-panel/state"
 import type { IconRef, IconSource } from "ags-platform/ports/icon-source"
 import type { BarItemBinding } from "../items"
@@ -20,10 +20,10 @@ function staticIcon(ref: IconRef<undefined>): () => IconSource | null {
   return () => source
 }
 
-const btopIcon = staticIcon(widgetIconByVariant("btop", () => "btop"))
-const thunderbirdIcon = staticIcon(widgetIconByVariant("thunderbird", () => "thunderbird"))
-const powerMenuIcon = staticIcon(widgetIconByVariant("power-menu", () => "default"))
-const settingsIcon = staticIcon(widgetIconByVariant("settings", () => "default"))
+const btopIcon = staticIcon(manifestSlotIcon<undefined>("bar-btop"))
+const thunderbirdIcon = staticIcon(manifestSlotIcon<undefined>("bar-thunderbird"))
+const powerMenuIcon = staticIcon(manifestSlotIcon<undefined>("bar-power"))
+const settingsIcon = staticIcon(manifestSlotIcon<undefined>("bar-settings"))
 
 export function createBtopBinding(): BarItemBinding {
   return {

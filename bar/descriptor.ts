@@ -3,9 +3,10 @@
  *
  * The Icon Workbench may not import the bar (apps do not depend on apps), so
  * the bar writes its REAL layout as DATA to
- * `$XDG_STATE_HOME/ags/bar-layout.json`. The document is built from the single
- * table in `./layout-table` — the same table `bar/layout.default.ts` renders
- * from — and carries the current resolved state.
+ * `$XDG_STATE_HOME/ags/bar-layout.json`. The document is built FROM
+ * `icon-consumer.yaml` plus the live readings (`bar/manifest-descriptor.ts`);
+ * `BAR_LAYOUT_TABLE` supplies placement/order only. It carries the current
+ * resolved state.
  *
  * The write is atomic (`./descriptor-write`). The document is refreshed while
  * the bar runs (reactive readings plus a one-minute clock heartbeat), so the
@@ -53,10 +54,9 @@ import { tray, visibleTrayItems } from "../lib/status-notifier"
 import { formatClockTime, formatDate } from "./clock"
 import { WORKSPACE_COUNT, focusedWorkspaceId } from "./widgets/workspaces"
 import { recordingState } from "./widgets/recording"
-import {
-  buildDescriptor,
-  type LayoutState,
-} from "./layout-table"
+import { type LayoutState } from "./layout-table"
+import { buildManifestDescriptor } from "./manifest-descriptor"
+import { CONSUMER_MANIFEST } from "./consumer"
 import {
   atomicWriteJson,
   barLayoutPath,
@@ -123,7 +123,11 @@ export function startBarLayoutEmitter(audio: AudioPanelBinding): void {
     pending = null
     try {
       const state = snapshotReadings(audio, { battery, network, bluetooth }, trayCount(), recording(), controls)
-      atomicWriteJson(descriptorPath(), buildDescriptor(state), glibFileSystem)
+      atomicWriteJson(
+        descriptorPath(),
+        buildManifestDescriptor(state, CONSUMER_MANIFEST),
+        glibFileSystem,
+      )
     } catch (error) {
       // Best effort: a descriptor failure must never take the bar down.
       console.error(`ags-bar: bar-layout.json not written: ${String(error)}`)

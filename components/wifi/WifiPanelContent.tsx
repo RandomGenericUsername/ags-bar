@@ -4,6 +4,7 @@ import Pango from "gi://Pango?version=1.0"
 import { Gtk } from "ags/gtk4"
 import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
+import { panelGlyph } from "../../lib/panel-glyphs"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import { DesktopNodeView } from "ags-platform/kit/desktop/render"
 import { SwitchControl } from "ags-platform/kit/desktop/views"
@@ -100,7 +101,8 @@ function Glyph({
   pixelSize: number
   cls?: string
 }) {
-  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, name)
+  const glyph = panelGlyph(name)
+  const src = resolveVariant(glyph.group, PANEL_ICON_SURFACE, glyph.variant)
   return (
     <image
       class={cls ?? ""}
@@ -115,9 +117,9 @@ function Glyph({
 function RevealGlyph({ revealed }: { revealed: Accessor<boolean> }) {
   const src = createComputed(() =>
     resolveVariant(
-      "settings-panel",
+      panelGlyph(revealed() ? "password-hide" : "password-show").group,
       PANEL_ICON_SURFACE,
-      revealed() ? "password-hide" : "password-show",
+      panelGlyph(revealed() ? "password-hide" : "password-show").variant,
     ),
   )
   return (

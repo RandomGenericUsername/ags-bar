@@ -423,12 +423,11 @@ export function TrackArtwork({
  * The one transport row. Capability-gated per player, so a live page hides
  * Previous/Next and both Shuffle/Loop exactly as the mock's VLC page does.
  *
- * The glyph groups (`media-controls`, `media-transport`,
- * `media-transport-panel`) serve both surfaces since `dotfiles-assets v1.2.0`,
- * so the row resolves them on the surface its CONTAINER paints: `wallpaper` for
- * the bar strip, `dark-glass` for the panel page and the tray dropdown. That is
- * `transportIconSurface(surface)` — the container is the input, never the
- * group's default.
+ * The transport glyphs are the ONE `media` family (dotfiles-assets v1.5.0): it
+ * serves both surfaces, so the row resolves it on the surface its CONTAINER
+ * paints — `wallpaper` for the bar strip, `dark-glass` for the panel page and
+ * the tray dropdown. That is `transportIconSurface(surface)`. The round play
+ * button is the family's `filled` style (`play-filled`/`pause-filled`).
  */
 export function TransportRow({
   row,
@@ -445,7 +444,7 @@ export function TransportRow({
   compact?: boolean
   /** Which fixed zone widths to use (the caller's CSS min-widths match). */
   surface?: TransportSurface
-  /** The filled `media-transport-panel` art is the play button's circle; its pixel size is the button size. */
+  /** The filled `media` play art is the button's circle; its pixel size is the button size. */
   playSize?: number
   iconSize?: number
 }) {
@@ -469,7 +468,7 @@ export function TransportRow({
       name={createComputed(() => `Shuffle ${row().shuffle ? "on" : "off"} for ${appName()}`)}
       tooltip={createComputed(() => (row().shuffle ? "Shuffle on" : "Shuffle off"))}
       imagePath={createComputed(() =>
-        icon("media-controls", row().shuffle ? "shuffle-active" : "shuffle", glyphSurface))}
+        icon("media", row().shuffle ? "shuffle-active" : "shuffle", glyphSurface))}
       visible={createComputed(() => zones().left.visible)}
       active={createComputed(() => row().shuffle)}
       onClicked={() => { const id = playerId(); if (id) binding.actions.toggleShuffle(id) }}
@@ -481,7 +480,7 @@ export function TransportRow({
     <IconButton
       name={createComputed(() => `Previous in ${appName()}`)}
       tooltip="Previous"
-      imagePath={icon("media-transport", "previous", glyphSurface)}
+      imagePath={icon("media", "previous", glyphSurface)}
       visible={createComputed(() => zones().center[0].visible)}
       onClicked={() => dispatch("previous")}
       pixelSize={iconSize}
@@ -493,7 +492,7 @@ export function TransportRow({
       name={createComputed(() => `${playing() ? "Pause" : "Play"} ${appName()}`)}
       tooltip={createComputed(() => (playing() ? "Pause" : "Play"))}
       imagePath={createComputed(() =>
-        icon("media-transport-panel", playing() ? "pause" : "play", glyphSurface))}
+        icon("media", playing() ? "pause-filled" : "play-filled", glyphSurface))}
       visible={createComputed(() => zones().center[1].visible)}
       onClicked={() => dispatch("play-pause")}
       active={playing}
@@ -505,7 +504,7 @@ export function TransportRow({
     <IconButton
       name={createComputed(() => `Next in ${appName()}`)}
       tooltip="Next"
-      imagePath={icon("media-transport", "next", glyphSurface)}
+      imagePath={icon("media", "next", glyphSurface)}
       visible={createComputed(() => zones().center[2].visible)}
       onClicked={() => dispatch("next")}
       pixelSize={iconSize}
@@ -519,7 +518,7 @@ export function TransportRow({
         const loop = row().loop
         return loop === "track" ? "Repeat one" : loop === "playlist" ? "Repeat all" : "Repeat off"
       })}
-      imagePath={createComputed(() => icon("media-controls",
+      imagePath={createComputed(() => icon("media",
         row().loop === "track" ? "repeat-once" : row().loop === "playlist" ? "repeat" : "repeat-off",
         glyphSurface))}
       visible={createComputed(() => zones().right.visible)}

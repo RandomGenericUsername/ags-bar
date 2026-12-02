@@ -663,7 +663,7 @@ function SettingsGearButton() {
       onClicked={(self: Gtk.Button) => openSettingsPopover(self)}
       $={(self: Gtk.Button) => createEffect(() => accessibleLabel(self, "Sound settings"))}
     >
-      <image pixel_size={18} $={(self: Gtk.Image) => setImageOnce(self, icon("settings-panel", "settings"))} />
+      <image pixel_size={18} $={(self: Gtk.Image) => setImageOnce(self, icon("settings", "default"))} />
     </button>
   )
 }

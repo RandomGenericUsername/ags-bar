@@ -5,7 +5,7 @@ import { Gtk } from "ags/gtk4"
 import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
 import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
-import { wifiSignalIconKey } from "../../lib/wifi-signal"
+import { wifiSignalVariant } from "../../lib/wifi-signal"
 import { DesktopNodeView } from "ags-platform/kit/desktop/render"
 import { SwitchRow } from "ags-platform/kit/desktop/panels"
 import {
@@ -207,12 +207,12 @@ export function cancelWifiPrompt(): void {
 
 
 function getSignalIconKey(strength: number): string {
-  return wifiSignalIconKey(strength)
+  return wifiSignalVariant(strength, PANEL_ICON_SURFACE)
 }
 
 function SignalIcon({ strength }: { strength: number }) {
   const key = getSignalIconKey(strength)
-  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, key)
+  const src = resolveVariant("wifi", PANEL_ICON_SURFACE, key)
   // gnim's `JSX.Element` is `GObject.Object`, which has no `null` member, so a
   // function component may not RETURN null — a conditional child is fine, a
   // conditional whole element is not. The not-found case still renders nothing,
@@ -241,7 +241,7 @@ function formatRanAt(ranAt: number | null): string {
 }
 
 function SecurityRow() {
-  const src = resolveVariant("settings-panel", PANEL_ICON_SURFACE, "info-caution")
+  const src = resolveVariant("info", PANEL_ICON_SURFACE, "info-caution")
   const isWeakSecurity = createComputed(() =>
     wifiNetworks().some((n) => n.connected && n.weakSecurity),
   )
@@ -434,7 +434,7 @@ export function WifiPasswordPrompt() {
         ><image class="settings-eye-icon" pixel_size={16} $={(self) => {
           createEffect(() => {
             const src = resolveVariant(
-              "settings-panel",
+              "password",
               PANEL_ICON_SURFACE,
               revealed() ? "password-hide" : "password-show",
             )

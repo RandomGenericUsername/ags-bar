@@ -401,8 +401,8 @@ check("the panel is content-sized with a scroll fallback, not fixed dead space",
   assert.ok(!popupSrc.includes("heightRequest={scrollHeight}"), "the fixed scroller height is back");
 });
 
-check("the output gear is the settings-panel registry image and icons are bare", () => {
-  assert.match(popupSrc, /icon\(\"settings-panel\", \"settings\"\)/, "the Output gear does not resolve the settings-panel image");
+check("the output gear is the settings registry image and icons are bare", () => {
+  assert.match(popupSrc, /icon\(\"settings\", \"default\"\)/, "the Output gear does not resolve the settings image");
   assert.ok(!popupSrc.includes("⚙"), "the Output header still uses the text gear");
   const css = stripComments(read(join(AUDIO, "audio-panel.css")));
   const button = css.slice(css.indexOf(".audio-icon-button {"), css.indexOf(".audio-icon-button {") + 500);
@@ -410,17 +410,17 @@ check("the output gear is the settings-panel registry image and icons are bare",
   assert.match(button, /border:\s*1px solid transparent/, "icon buttons keep a control border");
 });
 
-check("transport controls use the registry media-controls art", () => {
+check("transport controls use the registry media art", () => {
   const controls = read(join(AUDIO, "ui/controls.tsx"));
-  assert.match(controls, /icon\("media-controls"/, "shuffle/repeat do not resolve media-controls");
+  assert.match(controls, /icon\("media",/, "shuffle/repeat do not resolve the media family");
   assert.match(controls, /shuffle-active/, "the active shuffle variant is not used");
   assert.match(controls, /repeat-once/, "repeat-one shape is not used");
   assert.match(controls, /repeat-off/, "repeat-off shape is not used");
   assert.ok(!controls.includes("GlyphButton"), "a text glyph control remains");
   assert.ok(!controls.includes("⇄") && !controls.includes("↻"), "text shuffle/repeat glyphs remain");
   const icons = JSON.parse(read(join(AGS, "icons.json")));
-  assert.ok(icons["media-controls"], "icons.json has no media-controls group");
-  assert.ok(icons["settings-panel"]?.variants?.some((v) => v.name === "settings"), "icons.json has no settings-panel gear");
+  assert.ok(icons["media"], "icons.json has no media group");
+  assert.ok(icons["settings"]?.variants?.some((v) => v.name === "default"), "icons.json has no settings gear");
   assert.equal(icons["settings"]?.variants?.[0]?.template, "settings/default/default/icon.svg");
 });
 

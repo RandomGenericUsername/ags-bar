@@ -1,167 +1,166 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
-import { dirname, join } from "node:path"
-import { readIconConsumerDeclaration } from "ags-platform/ports/icon-consumers"
 import { CAPABILITIES } from "../../bar/capabilities.ts"
 import {
-  deriveConsumerDeclaration,
+  collectManifestUsages,
   deriveIconGroups,
-  renderConsumerYaml,
-  renderIconGroupModule,
 } from "../../bar/icon-inventory.ts"
-import { BAR_MANIFEST } from "../../bar/bar-manifest.ts"
-import { BAR_LAYOUT_TABLE, PANEL_TABLE } from "../../bar/layout-table.ts"
+import { BAR_LAYOUT_TABLE } from "../../bar/layout-table.ts"
+import { flattenElements, manifestSlot } from "../../bar/consumer-model.ts"
 import { validateIcons } from "../../bar/validate.ts"
+import { CONSUMER_MANIFEST, iconsArtifact } from "./fixtures/consumer.ts"
 
 /**
- * REQ-154: the bar manifest and its consumer declaration are DERIVED, not
- * hand-listed. This suite pins the derivation against the committed artifacts:
- * the two generated files must byte-equal a fresh walk, the consumer
- * declaration must pass the platform shape reader, and the dead/phantom
- * vocabulary must stay gone.
+ * REQ-155: the icon inventory is DERIVED from the authored consumer manifest.
+ *
+ * The manifest's slots + panel elements are the only binding source; the
+ * install gate derives the group set from them and validates the bundled
+ * `icons.json` against it. This suite pins that derivation to the v1.5.0
+ * family model and keeps the retired vocabulary gone.
  */
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const AGS = join(HERE, "..", "..")
-const artifact = JSON.parse(readFileSync(join(AGS, "icons.json"), "utf8")) as Record<
-  string,
-  unknown
->
+const artifact = iconsArtifact()
 
-test("the derived group set is the table/capability walk, not a hand list", () => {
-  const groups = deriveIconGroups(CAPABILITIES, artifact).map((group) => group.name)
-  // Groups the old hand list omitted and REQ-154 adds.
+test("the derived group set is the manifest walk, not a hand list", () => {
+  const groups = deriveIconGroups(CONSUMER_MANIFEST, artifact).map((group) => group.name)
   for (const name of [
-    "brightness",
     "app-icons",
-    "media-transport",
-    "media-transport-panel",
-    "power-mode",
+    "battery",
+    "bluetooth",
+    "bluetooth-signal",
+    "brightness",
+    "btop",
+    "ethernet",
+    "hyprmod",
+    "info",
+    "media",
+    "microphone",
+    "password",
+    "power-menu",
+    "settings",
+    "thunderbird",
+    "volume",
+    "wifi",
+    "wifi-radio",
+    "wifi-status",
   ]) {
-    assert.ok(groups.includes(name), `derived manifest omits ${name}`)
+    assert.ok(groups.includes(name), `derived inventory omits ${name}`)
   }
   // The recording slot is drawn by the capture app, not the bar.
   assert.ok(!groups.includes("capture-tool"), "the bar must not claim capture-tool")
-  // The hand list's drift is gone.
-  assert.ok(!groups.includes("media"), "the phantom media group is gone")
+  // The retired families are gone from the manifest entirely.
+  for (const retired of [
+    "network",
+    "settings-panel",
+    "media-controls",
+    "media-transport",
+    "media-transport-panel",
+  ]) {
+    assert.ok(!groups.includes(retired), `${retired} is retired and must not be bound`)
+    assert.equal(artifact[retired], undefined, `${retired} is not in the v1.5.0 corpus`)
+  }
 })
 
-test("the committed generated manifest is a fresh walk", () => {
-  const groups = deriveIconGroups(CAPABILITIES, artifact)
-  const text = readFileSync(join(AGS, "bar/bar-manifest.generated.ts"), "utf8")
-  assert.equal(text, renderIconGroupModule(groups))
-  assert.deepEqual(
-    BAR_MANIFEST.iconGroups.map((group) => group.name),
-    groups.map((group) => group.name),
-  )
-})
-
-test("the derived manifest validates the real artifact", () => {
-  const groups = deriveIconGroups(CAPABILITIES, artifact)
-  const result = validateIcons(artifact, groups)
+test("the derived inventory validates the real artifact", () => {
+  const result = validateIcons(artifact, deriveIconGroups(CONSUMER_MANIFEST, artifact))
   assert.deepEqual(result.issues, [])
   assert.equal(result.ok, true)
 })
 
-test("the dead settings-panel signal variants are not in the bar input set", () => {
-  const groups = deriveIconGroups(CAPABILITIES, artifact)
-  const settingsPanel = groups.find((group) => group.name === "settings-panel")
-  assert.ok(settingsPanel !== undefined)
-  assert.deepEqual(settingsPanel.states, [])
-  for (const dead of ["signal-low", "signal-medium", "signal-good", "signal-high"]) {
+test("every bar slot is a declared corpus group that serves its surface", () => {
+  for (const slot of CONSUMER_MANIFEST.slots) {
+    const group = artifact[slot.group] as
+      | { surface?: string; serves?: readonly string[]; styles?: readonly string[] }
+      | undefined
+    assert.ok(group, `slot ${slot.id} names unknown group ${slot.group}`)
+    const serves = group.serves ?? (group.surface === undefined ? [] : [group.surface])
     assert.ok(
-      !groups.some((group) => group.states.includes(dead)),
-      `${dead} must stay corpus-only`,
+      serves.includes(slot.surface),
+      `slot ${slot.id} binds ${slot.group} on ${slot.surface}, group serves [${serves.join(", ")}]`,
     )
+    if (slot.style !== undefined) {
+      assert.ok(
+        group.styles?.includes(slot.style),
+        `slot ${slot.id} names style ${slot.style}, group declares [${group.styles?.join(", ")}]`,
+      )
+    }
   }
 })
 
-test("the committed consumer declaration is a fresh walk and passes the platform reader", () => {
-  const declaration = deriveConsumerDeclaration(CAPABILITIES, artifact)
-  const text = readFileSync(join(AGS, "icon-consumers.yaml"), "utf8")
-  assert.equal(text, renderConsumerYaml(declaration))
-
-  const parsed = readIconConsumerDeclaration(declaration, "bar")
-  assert.equal(parsed.id, "bar")
-  assert.deepEqual(parsed.surfaces, ["dark-glass", "wallpaper"])
-  assert.deepEqual(parsed.groups, declaration.groups)
-  assert.deepEqual(
-    parsed.categories.map((category) => category.label),
-    ["Bar", "Panels"],
-  )
+test("collectManifestUsages separates the bar band from the panels", () => {
+  const usages = collectManifestUsages(CONSUMER_MANIFEST)
+  const bar = new Set(usages.filter((usage) => usage.context === "bar").map((u) => u.group))
+  const panel = new Set(usages.filter((usage) => usage.context === "panel").map((u) => u.group))
+  // app-icons is dark-glass-only brand art: it is a bar-strip draw site.
+  assert.ok(bar.has("app-icons"))
+  assert.ok(panel.has("wifi"))
+  assert.ok(panel.has("bluetooth-signal"))
+  assert.ok(panel.has("password"))
+  assert.ok(panel.has("info"))
 })
 
-test("the bar category is every wallpaper group the strip draws", () => {
-  const declaration = deriveConsumerDeclaration(CAPABILITIES, artifact)
-  const bar = declaration.categories.find((category) => category.label === "Bar")
-  assert.ok(bar !== undefined)
-  assert.equal(bar.context, "bar")
-  assert.deepEqual(bar.groups, [
-    "battery",
-    "bluetooth",
-    "btop",
-    "media-controls",
-    "media-transport",
-    "media-transport-panel",
-    "microphone",
-    "network",
-    "power-menu",
-    "settings",
-    "thunderbird",
-    "tray",
-    "volume",
-  ])
-  // app-icons is dark-glass-only and is declared by the Panels category.
-  assert.ok(!bar.groups.includes("app-icons"))
-})
-
-test("the panels category opens from the six emitted slot ids", () => {
-  const declaration = deriveConsumerDeclaration(CAPABILITIES, artifact)
-  const panels = declaration.categories.find((category) => category.label === "Panels")
-  assert.ok(panels !== undefined)
-  assert.equal(panels.context, "panel")
-  assert.deepEqual(panels.opens_from, [
-    "bar-settings",
-    "bar-network",
-    "bar-bluetooth",
-    "bar-battery",
-    "bar-audio",
-    "bar-media",
-  ])
-  for (const name of ["app-icons", "brightness", "power-mode", "settings-panel"]) {
-    assert.ok(panels.groups.includes(name), `panels category omits ${name}`)
+test("every panel element with a glyph names a declared group", () => {
+  for (const panel of CONSUMER_MANIFEST.panels) {
+    for (const element of flattenElements(panel.elements)) {
+      const group = (element as { readonly group?: string }).group
+      if (group === undefined) continue
+      assert.ok(artifact[group] !== undefined, `${panel.id}/${element.id} names ${group}`)
+    }
   }
 })
 
-test("every bar-level panel trigger is an emitted slot id", () => {
-  const slotById = new Map(
-    BAR_LAYOUT_TABLE.flatMap((row) =>
-      row.slot === undefined ? [] : [[row.id, row.slot] as const],
+test("every icon-bearing bar row resolves to a declared manifest slot", () => {
+  for (const row of BAR_LAYOUT_TABLE) {
+    if (row.slot === undefined) continue
+    if (row.kind === "tray" || row.kind === "recording") continue
+    // The network row declares three slots and picks one from the reading.
+    if (row.id === "network") {
+      for (const id of ["bar-network", "bar-network-wifi-status", "bar-network-ethernet"]) {
+        assert.ok(manifestSlot(CONSUMER_MANIFEST, id))
+      }
+      continue
+    }
+    assert.ok(manifestSlot(CONSUMER_MANIFEST, row.slot), `${row.id} -> ${row.slot}`)
+  }
+})
+
+test("the five declared panel triggers resolve, and the in-panel ones are elements", () => {
+  const slotIds = new Set(CONSUMER_MANIFEST.slots.map((slot) => slot.id))
+  const elementIds = new Set(
+    CONSUMER_MANIFEST.panels.flatMap((panel) =>
+      flattenElements(panel.elements).map((element) => element.id),
     ),
   )
-  const pairs: ReadonlyArray<readonly [string, string]> = [
-    ["settings", "bar-settings"],
-    ["network", "bar-network"],
-    ["bluetooth", "bar-bluetooth"],
-    ["battery", "bar-battery"],
-    ["audio-output", "bar-audio"],
-    ["media-strip", "bar-media"],
-  ]
-  for (const [layoutId, slot] of pairs) {
-    assert.equal(slotById.get(layoutId), slot, `${layoutId} must emit slot ${slot}`)
-  }
-
-  const triggers = PANEL_TABLE.map((row) => row.trigger.nodeId).filter((id) =>
-    id.startsWith("bar-"),
-  )
-  assert.deepEqual(triggers, pairs.map(([, slot]) => slot))
-  for (const [oldId] of pairs) {
-    // The OLD layout id is not a trigger any more.
+  for (const panel of CONSUMER_MANIFEST.panels) {
     assert.ok(
-      !PANEL_TABLE.some((row) => row.trigger.nodeId === oldId),
-      `stale trigger ${oldId}`,
+      slotIds.has(panel.trigger.slot) || elementIds.has(panel.trigger.slot),
+      `${panel.id} trigger ${panel.trigger.slot} is neither a slot nor an element`,
     )
   }
+  // The bar-level triggers are emitted slot ids; the popovers trigger from an
+  // element inside their owner.
+  assert.deepEqual(
+    CONSUMER_MANIFEST.panels
+      .map((panel) => panel.trigger.slot)
+      .filter((id) => id.startsWith("bar-")),
+    ["bar-settings", "bar-network", "bar-bluetooth", "bar-battery", "bar-audio", "bar-media"],
+  )
+  assert.ok(elementIds.has("panel-wifi"))
+  assert.ok(elementIds.has("panel-bluetooth"))
+  assert.ok(elementIds.has("panel-audio-gear"))
+  assert.ok(elementIds.has("panel-wifi-popup-gear"))
+})
+
+test("the capability declarations carry no icon address any more", () => {
+  for (const capability of CAPABILITIES) {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(capability, "iconGroup"),
+      false,
+      `${capability.id} still declares an iconGroup`,
+    )
+  }
+  // The manifest's slot ids are unique (the platform reader already enforces
+  // this; the assertion names the invariant for readers of this suite).
+  const ids = CONSUMER_MANIFEST.slots.map((slot) => slot.id)
+  assert.equal(new Set(ids).size, ids.length)
 })
