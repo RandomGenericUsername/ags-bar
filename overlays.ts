@@ -34,6 +34,13 @@ import {
   openTray,
   trayOpen,
 } from "./audio/panel-state"
+import { CONSUMER_MANIFEST } from "./bar/consumer"
+import { hostManagedPanels } from "./bar/manifest-panels"
+import {
+  closeHostPanel,
+  hostPanelOpen,
+  openHostPanel,
+} from "./bar/manifest-panel-state"
 
 /**
  * Register every bar overlay with the coordinator, once.
@@ -108,3 +115,17 @@ overlays.register({
   open: (anchorX) => openTray(anchorX),
   close: closeTray,
 })
+
+/**
+ * Manifest-only panels register themselves: the generic host owns their derived
+ * open flag, so adding a standard panel to `icon-consumer.yaml` is enough for
+ * its trigger slot to open it (REQ-156). A registered id is the panel id.
+ */
+for (const panel of hostManagedPanels(CONSUMER_MANIFEST)) {
+  overlays.register({
+    id: panel.id,
+    isOpen: () => hostPanelOpen(panel.id),
+    open: () => openHostPanel(panel.id),
+    close: () => closeHostPanel(panel.id),
+  })
+}

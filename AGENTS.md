@@ -60,21 +60,28 @@ mode=restart  holdsUnsavedState=false
 - **Panels are the same kit, declared in ONE manifest.** The authored
   `icon-consumer.yaml` owns every panel/popup the bar can open: id, label,
   trigger `{slot, open}`, parent, `visibleWhen`, elements. `bar/layout-table.ts`
-  keeps PLACEMENT (`BAR_LAYOUT_TABLE`, now slot ids only) and the live settings
-  row list (`PANEL_LAYOUT_TABLE`) until phase 2 moves panel rendering onto the
-  manifest. A bar-level trigger names the manifest slot id
-  (`bar-settings`/`bar-network`/`bar-bluetooth`/`bar-battery`/`bar-audio`/
-  `bar-media`); in-panel popovers trigger from an element id inside their owner
-  (`panel-audio-gear`, `panel-wifi-popup-gear`). Do not reintroduce a
-  consumer-side trigger→slot alias or a second panel list.
+  keeps PLACEMENT only (`BAR_LAYOUT_TABLE`, slot ids); the settings rows derive
+  from the manifest through `bar/settings-rows.ts` (REQ-156). A bar-level
+  trigger names the manifest slot id (`bar-settings`/`bar-network`/
+  `bar-bluetooth`/`bar-battery`/`bar-audio`/`bar-media`); in-panel popovers
+  trigger from an element id inside their owner (`panel-audio-gear`,
+  `panel-wifi-popup-gear`). Do not reintroduce a consumer-side trigger→slot
+  alias or a second panel list.
   `bar/manifest-descriptor.ts` emits the descriptor's `bar`, `panel`, `panels`
   and `state` from the manifest + live values; the live settings stack, subview
   header, battery popup and in-panel popovers render through
-  `ags-platform/kit/desktop/panels` with app handlers. Do not re-add a
-  per-panel frame/header/row/slider implementation. Domain content the kit does
-  not model (signal ladders, connect/pair rows, password entry, speed-test
-  grid, battery mode rail, transport/mixer) stays app-owned and is declared as
-  a `component` element.
+  `ags-platform/kit/desktop/panels` with app handlers. `bar/manifest-panel-host.tsx`
+  is the generic host: a panel whose open flag the app does not already
+  register is rendered from the manifest by `renderDesktopPanel`, gets a bar
+  item from its trigger slot, and its open flag is derived from the panel id
+  (`<panelId>Open`) and owned by the host (`bar/manifest-panels.ts`). A new
+  panel built only from standard elements + static (`variant`) slots needs no
+  code; a dynamic (`state`) slot still needs a registered state function, and
+  the build fails on an unregistered name. Do not re-add a per-panel
+  frame/header/row/slider implementation. Domain content the kit does not model
+  (signal ladders, connect/pair rows, password entry, speed-test grid, battery
+  mode rail, transport/mixer) stays app-owned and is declared as a `component`
+  element.
 - **Layout tokens are TSX-owned and app-namespaced.** A skin is palette/ink +
   paint + rhythm and carries no structure or variant. Widgets read
   `layout.ags.*` tokens through `appearance.value(path, fallback)`; the settings
@@ -179,8 +186,8 @@ no self-hosted runner and no CI secret dependency.
 - `make bundle` — LOCAL: `ags bundle app.tsx build/ags-bar.js`.
 - `make gates` — all of the above.
 
-The program tuple is `ags-platform` v1.8.1 (runtime icons + consumer
-declarations) / `contracts` v0.12.0, local-only in this run. `.dev/` is
+The program tuple is `ags-platform` v1.9.0 (runtime icons + consumer
+manifest) / `contracts` v0.12.0, local-only in this run. `.dev/` is
 gitignored; never commit a fetched platform, `node_modules/`, `@girs/`,
 generated `tsconfig.json` or bundle output.
 

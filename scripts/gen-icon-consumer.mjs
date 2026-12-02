@@ -77,6 +77,9 @@ const { readIconGroup } = await import("ags-platform/ports/icon-manifest")
 const { STATE_FNS, VALUE_FNS, CONDITION_FNS, ACTION_FNS, OPEN_FLAGS } = await load(
   "bar/consumer-registry.ts",
 )
+const { hostManagedOpenFlags, validatePanelOpenFlags } = await load(
+  "bar/manifest-panels.ts",
+)
 
 const yamlPath = join(ROOT, "icon-consumer.yaml")
 const manifestText = yamlToJson(yamlPath)
@@ -126,10 +129,27 @@ if (corpusIssues.length > 0) {
   process.exit(1)
 }
 
-// The registry artifact, from the code maps (sorted, deterministic).
+// The open-flag rule (REQ-156): existing panels keep their registered flag; a
+// manifest-only panel derives `<panelId>Open` and the host owns it. A typo is a
+// build failure, never a silently invented state.
+const flagIssues = validatePanelOpenFlags(manifest)
+if (flagIssues.length > 0) {
+  console.error("FAIL: icon-consumer.yaml has invalid panel open flags:")
+  for (const issue of flagIssues) console.error(`  ${issue.panelId}: ${issue.message}`)
+  process.exit(1)
+}
+
+// The registry artifact, from the code maps (sorted, deterministic). The
+// host-managed open flags join the states bucket: they are the one state name
+// the manifest may use without a code map entry, because the generic host
+// implements them.
 const sorted = (values) => [...new Set(values)].sort()
 const registryData = {
-  states: sorted([...Object.keys(STATE_FNS), ...OPEN_FLAGS]),
+  states: sorted([
+    ...Object.keys(STATE_FNS),
+    ...OPEN_FLAGS,
+    ...hostManagedOpenFlags(manifest),
+  ]),
   values: sorted(Object.keys(VALUE_FNS)),
   conditions: sorted(Object.keys(CONDITION_FNS)),
   actions: sorted(Object.keys(ACTION_FNS)),

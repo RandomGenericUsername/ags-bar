@@ -21,7 +21,17 @@ import { closeWifiPopup } from "./components/wifi/state"
 import { appearance } from "./lib/appearance"
 import { captureClusterIpc } from "./lib/capture-cluster-ipc"
 import { startBarLayoutEmitter } from "./bar/descriptor"
+import { CONSUMER_MANIFEST } from "./bar/consumer"
+import { hostManagedPanels } from "./bar/manifest-panels"
+import { closeAllHostPanels } from "./bar/manifest-panel-state"
+import {
+  ManifestPanelCatcher,
+  ManifestPanelWindow,
+} from "./bar/manifest-panel-host"
 import "./overlays"
+
+/** The manifest-only panels the generic host owns. */
+const MANIFEST_SURFACES = hostManagedPanels(CONSUMER_MANIFEST)
 
 /**
  * Register one top-level window with the application.
@@ -68,6 +78,9 @@ app.start({
       closeTray()
       closeWifiPopup()
       closeBatteryPopup()
+      // Manifest-only panels have no per-panel close module; the generic host
+      // owns their flags, so dismiss them in one call.
+      closeAllHostPanels(MANIFEST_SURFACES.map((panel) => panel.id))
       // The recording popover belongs to the capture process now (SPIKE-003
       // option B). Best-effort: a capture restart must not make Esc fail.
       void captureClusterIpc.popoverClose()
@@ -196,10 +209,12 @@ app.start({
     const audio = audioPanelBinding()
     // Declare the REAL bar to the Icon Workbench (apps do not import apps).
     // The descriptor is emitted from the same table the bar renders from and
-    // refreshed as readings move; see bar/layout-table.ts.
-    startBarLayoutEmitter(audio)
+    // refreshed as readings move; see bar/layout-table.ts. The returned source
+    // is shared with the generic manifest panel host so a manifest-only panel
+    // resolves the same live values.
+    const stateSource = startBarLayoutEmitter(audio)
     for (const monitor of app.get_monitors()) {
-      addWindow(Bar(monitor, audio))
+      addWindow(Bar(monitor, audio, stateSource))
     }
     const primary = app.get_monitors()[0]
     if (primary) {
@@ -226,6 +241,12 @@ app.start({
       // above it) and shares the panel's binding.
       addWindow(TrayPopupCatcher(primary))
       addWindow(TrayPopup(primary, audio))
+      // Manifest-only panels: catcher first, then the panel, the same stacking
+      // rule as every other overlay. A new standard panel needs no line here.
+      for (const panel of MANIFEST_SURFACES) {
+        addWindow(ManifestPanelCatcher(primary, panel, stateSource))
+        addWindow(ManifestPanelWindow(primary, panel, stateSource))
+      }
     }
   },
 })

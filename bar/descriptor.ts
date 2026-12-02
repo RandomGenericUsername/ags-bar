@@ -56,6 +56,7 @@ import { WORKSPACE_COUNT, focusedWorkspaceId } from "./widgets/workspaces"
 import { recordingState } from "./widgets/recording"
 import { type LayoutState } from "./layout-table"
 import { buildManifestDescriptor } from "./manifest-descriptor"
+import { hostOpenSnapshot } from "./manifest-panel-state"
 import { CONSUMER_MANIFEST } from "./consumer"
 import {
   atomicWriteJson,
@@ -97,10 +98,20 @@ const glibFileSystem: AtomicFileSystem = {
 }
 
 /**
- * Start the live emitter: one snapshot at startup, then a debounced rewrite
- * whenever any reading the descriptor carries moves (plus the clock heartbeat).
+ * The live reading source. The descriptor emitter and the generic manifest
+ * panel host share ONE snapshot function, so a manifest-only panel resolves the
+ * same values the emitted descriptor carries (REQ-156).
  */
-export function startBarLayoutEmitter(audio: AudioPanelBinding): void {
+export interface BarStateSource {
+  read(): LayoutState
+}
+
+/**
+ * Build the live `LayoutState` source: the read models, the tray/recording
+ * states and the one snapshot projection. Call once per app; the returned
+ * `read()` is cheap and reactive when called inside an effect.
+ */
+export function createBarStateSource(audio: AudioPanelBinding): BarStateSource {
   const battery = createBatteryReadModel()
   const network = createNetworkReadModel()
   const bluetooth = createBluetoothReadModel()
@@ -118,14 +129,27 @@ export function startBarLayoutEmitter(audio: AudioPanelBinding): void {
   })
   domainEvents.onRestart(() => setRecording("idle"))
 
+  return {
+    read: () =>
+      snapshotReadings(audio, { battery, network, bluetooth }, trayCount(), recording(), controls),
+  }
+}
+
+/**
+ * Start the live emitter: one snapshot at startup, then a debounced rewrite
+ * whenever any reading the descriptor carries moves (plus the clock heartbeat).
+ * The returned source is shared with the generic manifest panel host.
+ */
+export function startBarLayoutEmitter(audio: AudioPanelBinding): BarStateSource {
+  const state = createBarStateSource(audio)
+
   let pending: number | null = null
   const write = (): void => {
     pending = null
     try {
-      const state = snapshotReadings(audio, { battery, network, bluetooth }, trayCount(), recording(), controls)
       atomicWriteJson(
         descriptorPath(),
-        buildManifestDescriptor(state, CONSUMER_MANIFEST),
+        buildManifestDescriptor(state.read(), CONSUMER_MANIFEST, hostOpenSnapshot()),
         glibFileSystem,
       )
     } catch (error) {
@@ -142,9 +166,10 @@ export function startBarLayoutEmitter(audio: AudioPanelBinding): void {
   }
 
   // The reactive half: reading these accessors subscribes the effect to every
-  // reading the descriptor carries.
+  // reading the descriptor carries, including the generic host's open flags.
   createEffect(() => {
-    snapshotReadings(audio, { battery, network, bluetooth }, trayCount(), recording(), controls)
+    state.read()
+    hostOpenSnapshot()
     schedule()
   })
 
@@ -154,6 +179,8 @@ export function startBarLayoutEmitter(audio: AudioPanelBinding): void {
     schedule()
     return true
   })
+
+  return state
 }
 
 interface ReadModels {

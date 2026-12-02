@@ -41,10 +41,35 @@ export function renderBarSection(
   bindings: BarBindings,
 ): JSX.Element[] {
   return entries.flatMap((entry) => {
+    // A manifest-only trigger slot has no placement row; its binding comes from
+    // the manifest itself (REQ-156).
+    const manifest = bindings.manifest.get(entry.id)
+    if (manifest !== undefined) {
+      return [renderManifestItem(entry.id, manifest)]
+    }
     const row = barLayoutRow(entry.id)
     const rendered = renderRow(row, bindings)
     return rendered === null ? [] : [rendered]
   })
+}
+
+/** One bar item for a manifest-only trigger slot. */
+function renderManifestItem(id: string, binding: BarItemBinding): JSX.Element {
+  return (
+    <DesktopNodeView
+      node={IconSlot({
+        id,
+        source: binding.icon,
+        pixelSize: binding.pixelSize,
+        label: binding.label,
+        tooltip: binding.tooltip,
+        stateClass: binding.stateClass,
+        visible: binding.visible,
+        class: `${binding.className} ${barItemClass(id)}`,
+        onActivate: binding.activate,
+      })}
+    />
+  )
 }
 
 function renderRow(row: BarLayoutRow, bindings: BarBindings): JSX.Element | null {

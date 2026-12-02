@@ -4,6 +4,8 @@ import Battery from "gi://AstalBattery"
 import { createBinding, createComputed, createEffect, For, With } from "ags"
 import { iconByStateKey } from "ags-platform/adapters/icon"
 import { DesktopNodeView } from "ags-platform/kit/desktop/render"
+import { CONSUMER_MANIFEST } from "../../bar/consumer"
+import { flattenElements, manifestPanel } from "../../bar/consumer-model"
 import {
   Divider,
   FooterRow,
@@ -67,6 +69,24 @@ const timeToEmpty = createBinding(device, "timeToEmpty")
 
 /** Fallback word when the daemon reports no capacity at all. */
 const NO_PERCENTAGE = "—"
+
+/**
+ * The battery panel's manifest labels (REQ-156). The panel id, hero, section
+ * header, variant rail and footer titles are authored in `icon-consumer.yaml`;
+ * this body reads them rather than repeating a second copy. The live readings
+ * and the mode-rail component stay app code.
+ */
+const batteryPanel = manifestPanel(CONSUMER_MANIFEST, "panel-battery-popup")
+
+function batteryText(elementId: string, fallback: string): string {
+  for (const element of flattenElements(batteryPanel.elements)) {
+    if (element.id === elementId) {
+      const text = (element as { readonly text?: string }).text
+      if (text !== undefined) return text
+    }
+  }
+  return fallback
+}
 
 const batteryIcon = iconByStateKey(
   "battery",
@@ -203,7 +223,7 @@ export function BatteryContent(_props: { visible: unknown }) {
             node={PanelHeader({
               id: "panel-battery-popup:header",
               family: "battery",
-              title: "Battery",
+              title: batteryText("panel-battery-popup-remaining", "Battery"),
               reading,
               icon: batteryHeaderIcon,
             })}
@@ -228,7 +248,7 @@ export function BatteryContent(_props: { visible: unknown }) {
       <DesktopNodeView
         node={SectionHeader({
           id: "panel-battery-popup-mode-header",
-          title: "POWER MODE",
+          title: batteryText("panel-battery-popup-mode-header", "POWER MODE"),
         })}
       />
 
@@ -240,7 +260,7 @@ export function BatteryContent(_props: { visible: unknown }) {
             node={SegmentedControl({
               id: "panel-battery-popup-variant",
               variant: "variant",
-              label: "VARIANT",
+              label: batteryText("panel-battery-popup-variant", "VARIANT"),
               visible: showVariantControl,
               options: entries.map((entry) => ({
                 id: entry.profile.name,
@@ -273,7 +293,7 @@ export function BatteryContent(_props: { visible: unknown }) {
       <DesktopNodeView
         node={FooterRow({
           id: "panel-battery-popup-footer",
-          title: "Power Options",
+          title: batteryText("panel-battery-popup-footer", "Power Options"),
           note: "opens power-options-gtk",
           icon: settingsGlyph(),
           onActivate: openPowerOptionsGtk,

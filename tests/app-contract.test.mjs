@@ -135,7 +135,7 @@ test("the bar is restart with no live appearance-refresh handler", () => {
 test("app startup keeps the bar windows and the debug surface", () => {
   const app = readText("app.tsx");
   assert.match(app, /for \(const monitor of app\.get_monitors\(\)\)/);
-  assert.match(app, /addWindow\(Bar\(monitor, audio\)\)/);
+  assert.match(app, /addWindow\(Bar\(monitor, audio, stateSource\)\)/);
   assert.match(app, /addWindow\(SettingsCatcher\(primary\)\)/);
   assert.match(app, /addWindow\(AudioPopup\(primary, audio\)\)/);
   assert.match(app, /panel-debug\.json/);

@@ -53,6 +53,7 @@ import {
   type ResolvedSlot,
 } from "./consumer-model.ts"
 import { networkSlotId } from "../lib/network-icon.ts"
+import { manifestOnlyTriggerSlots } from "./manifest-panels.ts"
 
 /** The descriptor schema version this module emits. */
 export const DESCRIPTOR_VERSION = 1
@@ -149,7 +150,7 @@ export interface BarLayoutDescriptor {
  * §4.2); it is NOT a second panel list — ids, triggers, parents, visibility and
  * elements all come from the manifest.
  */
-interface PanelChrome {
+export interface PanelChrome {
   readonly family: DesktopPanelDefinition["family"]
   readonly role: DesktopPanelDefinition["role"]
   readonly class?: string
@@ -157,6 +158,19 @@ interface PanelChrome {
   readonly keyboard?: boolean
   readonly scroll?: boolean
 }
+
+/**
+ * The chrome a manifest-only panel gets when it declares no app chrome. The
+ * standard element catalog carries no family/role/size, so a bench-authored
+ * panel uses the neutral settings-popover shell rather than failing to render.
+ */
+export const DEFAULT_PANEL_CHROME: PanelChrome = Object.freeze({
+  family: "settings",
+  role: "popover",
+  class: "manifest-panel",
+  width: 340,
+  scroll: true,
+})
 
 const PANEL_CHROME: Readonly<Record<string, PanelChrome>> = Object.freeze({
   "panel-settings": { family: "settings", role: "main", class: "settings-surface", width: 312 },
@@ -323,6 +337,20 @@ export function buildBarDescriptor(
   for (const row of BAR_LAYOUT_TABLE) {
     const entry = describeRow(row, manifest, state)
     if (entry !== null) entries.push(entry)
+  }
+  // A manifest-only trigger slot has no placement row; the host renders it at
+  // the end of the bar. The descriptor carries it too, so the workbench sees
+  // the same item the bar draws.
+  for (const slot of manifestOnlyTriggerSlots(manifest)) {
+    const resolved = resolveSlot(manifest, slot.id, state)
+    entries.push({
+      kind: "icon",
+      slot: resolved.id,
+      group: resolved.group,
+      surface: resolved.surface,
+      stateKey: resolved.stateKey,
+      iconSize: resolved.size,
+    })
   }
   return entries
 }
@@ -569,10 +597,10 @@ export function panelDefinition(
   manifest: ConsumerManifest,
   state: LayoutState,
 ): DesktopPanelDefinition {
-  const chrome = PANEL_CHROME[panel.id]
-  if (chrome === undefined) {
-    throw new Error(`no presentation chrome for manifest panel "${panel.id}"`)
-  }
+  // A manifest-only panel has no hand-authored chrome; the neutral default is
+  // itself presentation policy, but it lives here beside the other families so
+  // the host never refuses to render a valid manifest panel.
+  const chrome = PANEL_CHROME[panel.id] ?? DEFAULT_PANEL_CHROME
   return {
     id: panel.id,
     title: panel.label,
@@ -610,7 +638,10 @@ export function buildPanelInventory(
  * values the kit reads plus EVERY registered condition, by name, so a
  * manifest `visibleWhen`/`condition` resolves against the same snapshot.
  */
-export function descriptorState(state: LayoutState): DesktopState {
+export function descriptorState(
+  state: LayoutState,
+  hostOpen: Readonly<Record<string, boolean>> = {},
+): DesktopState {
   const conditions: Record<string, boolean> = {}
   for (const name of Object.keys(CONDITION_FNS)) {
     conditions[name] = CONDITION_FNS[name]!(state)
@@ -618,6 +649,9 @@ export function descriptorState(state: LayoutState): DesktopState {
   return {
     ...legacyState(state),
     ...conditions,
+    // The generic host's manifest-only open flags (REQ-156) are data too, so
+    // the workbench resolves the same trigger conditions the bar does.
+    ...hostOpen,
   }
 }
 
@@ -644,13 +678,14 @@ function legacyState(state: LayoutState): DesktopState {
 export function buildManifestDescriptor(
   state: LayoutState,
   manifest: ConsumerManifest,
+  hostOpen: Readonly<Record<string, boolean>> = {},
 ): BarLayoutDescriptor {
   return {
     version: DESCRIPTOR_VERSION,
     bar: buildBarDescriptor(state, manifest),
     panel: buildPanelDescriptor(state, manifest),
     panels: buildPanelInventory(state, manifest),
-    state: descriptorState(state),
+    state: descriptorState(state, hostOpen),
   }
 }
 
@@ -723,6 +758,7 @@ function kitItem(
 export function buildKitDescriptor(
   state: LayoutState,
   manifest: ConsumerManifest,
+  hostOpen: Readonly<Record<string, boolean>> = {},
 ): DesktopBarDescriptor {
   const sections: Record<"start" | "center" | "end", DesktopBarItem[]> = {
     start: [],
@@ -732,6 +768,17 @@ export function buildKitDescriptor(
   for (const row of BAR_LAYOUT_TABLE) {
     const item = kitItem(row, state, manifest)
     if (item !== null) sections[row.section].push(item)
+  }
+  for (const slot of manifestOnlyTriggerSlots(manifest)) {
+    const resolved = resolveSlot(manifest, slot.id, state)
+    sections.end.push({
+      kind: "icon",
+      id: resolved.id,
+      group: resolved.group,
+      surface: resolved.surface,
+      stateKey: resolved.stateKey,
+      iconSize: resolved.size,
+    })
   }
 
   return {
@@ -743,6 +790,6 @@ export function buildKitDescriptor(
       rows: buildPanelRows(state, manifest),
     },
     panels: buildPanelInventory(state, manifest),
-    state: descriptorState(state),
+    state: descriptorState(state, hostOpen),
   }
 }

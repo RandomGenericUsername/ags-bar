@@ -7,13 +7,9 @@ import {
   PanelSection,
   SliderControl,
 } from "ags-platform/kit/desktop/panels"
-import type { IconSource } from "ags-platform/ports/icon-source"
-import { PANEL_ICON_SURFACE } from "../../lib/icon-surfaces"
-import {
-  PANEL_LAYOUT_TABLE,
-  type LayoutState,
-  type PanelLayoutRow,
-} from "../../bar/layout-table"
+import type { IconSource, IconSurface } from "ags-platform/ports/icon-source"
+import { CONSUMER_MANIFEST } from "../../bar/consumer"
+import { settingsRows, type SettingsRowModel } from "../../bar/settings-rows"
 import { resolveVariant } from "../../lib/icons"
 import { launchScopedApp } from "../../lib/scopedLauncher"
 import {
@@ -41,7 +37,8 @@ import { close, panelVisible, show } from "../state"
 /**
  * The settings main view (REQ-031) — the platform kit's card stack.
  *
- * The row list is `PANEL_LAYOUT_TABLE`: the same table that feeds the emitted
+ * The row list is derived from `icon-consumer.yaml` (`bar/settings-rows.ts`),
+ * so the same authored manifest feeds the bar, this view and the emitted
  * descriptor. Each row is built with the kit's panel components
  * (`PanelSection`/`CapabilityTile`/`IconToggle`/`ActionButton`/`SliderControl`)
  * and mounted through the kit's ONE host adapter; the bar supplies live values
@@ -66,12 +63,16 @@ function fileSource(path: string | null): IconSource | null {
   return path === null ? null : { kind: "file", path }
 }
 
-function variantSource(group: string, variant: string): IconSource | null {
-  return fileSource(resolveVariant(group, PANEL_ICON_SURFACE, variant))
+function variantSource(
+  group: string,
+  surface: IconSurface,
+  variant: string,
+): IconSource | null {
+  return fileSource(resolveVariant(group, surface, variant))
 }
 
 /** The live Wi-Fi tile: badge glyph follows the connected signal strength. */
-function wifiModel(): TileModel {
+function wifiModel(row: SettingsRowModel): TileModel {
   const active = wifiNetworks().find((network) => network.connected) ?? null
   const conn = connectState()
   const subtitle = (() => {
@@ -84,17 +85,22 @@ function wifiModel(): TileModel {
   })()
   const key =
     active && active.strength > 0
-      ? wifiSignalVariant(active.strength, PANEL_ICON_SURFACE)
+      ? wifiSignalVariant(active.strength, row.surface)
       : "wifi"
   return {
     subtitle,
     active: wifiEnabled(),
-    iconOn: variantSource("wifi", key) ?? variantSource("wifi", "full-badge"),
-    iconOff: variantSource("wifi-radio", "wifi-off"),
+    // The tile's ON glyph is the Wi-Fi signal badge (the live row's reading);
+    // the manifest row names the radio group the OFF state draws, so both the
+    // surface and the off glyph come from the same element.
+    iconOn:
+      variantSource("wifi", row.surface, key) ??
+      variantSource("wifi", row.surface, "full-badge"),
+    iconOff: variantSource(row.group, row.surface, "wifi-off"),
   }
 }
 
-function bluetoothModel(): TileModel {
+function bluetoothModel(row: SettingsRowModel): TileModel {
   const connected = bluetoothDevices().find((device) => device.connected) ?? null
   const subtitle = (() => {
     if (!bluetoothPowered()) return "Off"
@@ -106,25 +112,25 @@ function bluetoothModel(): TileModel {
   return {
     subtitle,
     active: bluetoothPowered(),
-    iconOn: variantSource("bluetooth", "bluetooth-on-badge"),
-    iconOff: variantSource("bluetooth", "bluetooth-off-badge"),
+    iconOn: variantSource(row.group, row.surface, "bluetooth-on-badge"),
+    iconOff: variantSource(row.group, row.surface, "bluetooth-off-badge"),
   }
 }
 
 function tileNode(
-  row: PanelLayoutRow,
+  row: SettingsRowModel,
   model: TileModel,
   onToggle: () => void,
   onOpen: () => void,
 ): DesktopNode {
   return PanelSection({
-    id: row.slot,
+    id: row.id,
     kind: "tile",
     title: row.label,
     subtitle: model.subtitle,
     elements: [
       IconToggle({
-        id: `${row.slot}-power`,
+        id: `${row.id}-power`,
         iconOn: model.iconOn,
         iconOff: model.iconOff,
         value: model.active,
@@ -136,19 +142,16 @@ function tileNode(
   })
 }
 
-function miniNode(row: PanelLayoutRow): DesktopNode {
-  // The mini row's state key is a declared constant (`() => "hyprmod"`); the
-  // table's signature still takes a state, and this row reads none of it.
-  const state = undefined as unknown as LayoutState
+function miniNode(row: SettingsRowModel): DesktopNode {
   return PanelSection({
-    id: `${row.slot}-action`,
+    id: `${row.id}-action`,
     kind: "plain",
     elements: [
       ActionButton({
-        id: row.slot,
+        id: row.id,
         label: row.label,
         style: "mini",
-        icon: variantSource(row.group, row.stateKey(state)),
+        icon: variantSource(row.group, row.surface, row.variant ?? "default"),
         onActivate: () => {
           close()
           void launchScopedApp("hyprmod")
@@ -158,16 +161,16 @@ function miniNode(row: PanelLayoutRow): DesktopNode {
   })
 }
 
-function sliderNode(row: PanelLayoutRow): DesktopNode {
-  if (row.slot === "panel-display") {
+function sliderNode(row: SettingsRowModel): DesktopNode {
+  if (row.id === "panel-display") {
     return PanelSection({
-      id: `${row.slot}-card`,
+      id: `${row.id}-card`,
       kind: "card",
       title: row.label,
       elements: [
         SliderControl({
-          id: `${row.slot}-slider`,
-          icon: variantSource("brightness", "default"),
+          id: `${row.id}-slider`,
+          icon: variantSource(row.group, row.surface, row.variant ?? "default"),
           value: brightness,
           min: row.min ?? 1,
           max: 100,
@@ -180,15 +183,15 @@ function sliderNode(row: PanelLayoutRow): DesktopNode {
     })
   }
   return PanelSection({
-    id: `${row.slot}-card`,
+    id: `${row.id}-card`,
     kind: "card",
     title: row.label,
     elements: [
       SliderControl({
-        id: `${row.slot}-slider`,
+        id: `${row.id}-slider`,
         icon: () =>
           fileSource(
-            resolveVariant("volume", PANEL_ICON_SURFACE, panelVolumeVariant()),
+            resolveVariant(row.group, row.surface, panelVolumeVariant()),
           ),
         value: panelVolume,
         min: row.min ?? 0,
@@ -204,13 +207,13 @@ function sliderNode(row: PanelLayoutRow): DesktopNode {
   })
 }
 
-function SettingsRow({ row }: { row: PanelLayoutRow }) {
-  if (row.section === "slider") return <DesktopNodeView node={sliderNode(row)} />
-  if (row.section === "mini") return <DesktopNodeView node={miniNode(row)} />
+function SettingsRow({ row }: { row: SettingsRowModel }) {
+  if (row.kind === "slider") return <DesktopNodeView node={sliderNode(row)} />
+  if (row.kind === "mini") return <DesktopNodeView node={miniNode(row)} />
 
-  if (row.slot === "panel-wifi") {
+  if (row.id === "panel-wifi") {
     return (
-      <With value={createComputed(wifiModel)}>
+      <With value={createComputed(() => wifiModel(row))}>
         {(model: TileModel) => (
           <DesktopNodeView
             node={tileNode(row, model, toggleWifi, () => show("wifi"))}
@@ -221,7 +224,7 @@ function SettingsRow({ row }: { row: PanelLayoutRow }) {
   }
 
   return (
-    <With value={createComputed(bluetoothModel)}>
+    <With value={createComputed(() => bluetoothModel(row))}>
       {(model: TileModel) => (
         <DesktopNodeView
           node={tileNode(
@@ -242,7 +245,7 @@ export function MainView() {
 
   return (
     <box orientation={1} spacing={8}>
-      {PANEL_LAYOUT_TABLE.map((row) => (
+      {settingsRows(CONSUMER_MANIFEST).map((row) => (
         <SettingsRow row={row} />
       ))}
     </box>

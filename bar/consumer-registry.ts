@@ -172,3 +172,10 @@ export function conditionFn(name: string): ConditionFn {
   if (fn === undefined) throw new Error(`no registered condition "${name}"`)
   return fn
 }
+
+/** Resolve a registered action by manifest name. Throws on a typo. */
+export function actionFn(name: string): ActionFn {
+  const fn = ACTION_FNS[name]
+  if (fn === undefined) throw new Error(`no registered action "${name}"`)
+  return fn
+}

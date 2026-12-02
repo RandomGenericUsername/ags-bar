@@ -1,10 +1,11 @@
 /**
  * The bar's ONE layout table (REQ-029; REQ-155).
  *
- * PLACEMENT and the live settings rows live here. The ICON ADDRESS of a slot,
- * the panel inventory and the emitted descriptor no longer live here: they are
- * the authored `icon-consumer.yaml` (doc 118 §4), resolved through
- * `bar/consumer-model.ts` and emitted by `bar/manifest-descriptor.ts`.
+ * PLACEMENT lives here. The ICON ADDRESS of a slot, the settings rows, the
+ * panel inventory and the emitted descriptor do not: they are the authored
+ * `icon-consumer.yaml` (doc 118 §4; REQ-156), resolved through
+ * `bar/consumer-model.ts` + `bar/settings-rows.ts` and emitted by
+ * `bar/manifest-descriptor.ts`.
  *
  * A bar row names a manifest SLOT id, never a group/surface/state key. The
  * widget keeps its own state function; the manifest owns which group/surface
@@ -15,16 +16,9 @@
  * runner.
  */
 
-import type { IconSurface } from "ags-platform/ports/icon-source"
 import type { BatteryReading } from "../domains/battery/read-model.ts"
 import type { BarIndicatorState } from "../audio/presentation/bar-indicators.ts"
-import {
-  microphoneStateKey,
-  volumeStateKey,
-} from "../audio/presentation/bar-indicators.ts"
 import type { NetworkReading } from "../lib/network-icon.ts"
-import { bluetoothStateKey } from "../lib/bluetooth-icon.ts"
-import { wifiSignalStateKey } from "../lib/wifi-signal.ts"
 
 export type BarSection = "start" | "center" | "end"
 
@@ -264,78 +258,6 @@ export const BAR_LAYOUT_TABLE: readonly BarLayoutRow[] = [
     slot: "bar-power",
   },
 ]
-
-/**
- * The settings-panel rows, in the real MainView order
- * (`settings-panel/views/MainView.tsx`: wifi, bluetooth, hyprmod, display,
- * sound). The glyph address is the one the live row draws; the emitted
- * descriptor's settings rows come from the manifest (phase 1) and this table
- * remains the live render list until phase 2.
- */
-export interface PanelLayoutRow {
-  readonly slot: string
-  readonly group: string
-  readonly surface: IconSurface
-  readonly label: string
-  readonly stateKey: (state: LayoutState) => string
-  /** How the settings main view renders this row. */
-  readonly section: "tile" | "mini" | "slider"
-  /** The slider's lower bound (Display starts at 0). */
-  readonly min?: number
-  /** The row's own glyph size where the tile differs from the panel default. */
-  readonly iconSize?: number
-}
-
-export const PANEL_LAYOUT_TABLE: readonly PanelLayoutRow[] = [
-  {
-    slot: "panel-wifi",
-    group: "wifi",
-    surface: "dark-glass",
-    label: "Wi-Fi",
-    section: "tile",
-    stateKey: (state) => wifiSignalStateKey(state.panel.wifi.strength),
-  },
-  {
-    slot: "panel-bluetooth",
-    group: "bluetooth",
-    surface: "dark-glass",
-    label: "Bluetooth",
-    section: "tile",
-    stateKey: (state) => bluetoothStateKey(state.panel.bluetooth.powered),
-  },
-  {
-    slot: "panel-hyprmod",
-    group: "hyprmod",
-    surface: "dark-glass",
-    label: "Hyprmod",
-    section: "mini",
-    stateKey: () => "hyprmod",
-  },
-  {
-    slot: "panel-display",
-    group: "brightness",
-    surface: "dark-glass",
-    label: "Display",
-    section: "slider",
-    min: 0,
-    iconSize: 16,
-    stateKey: () => "default",
-  },
-  {
-    slot: "panel-audio",
-    group: "volume",
-    surface: "dark-glass",
-    label: "Sound",
-    section: "slider",
-    min: 0,
-    iconSize: 17,
-    stateKey: (state) =>
-      volumeStateKey(state.panel.volume.muted, state.panel.volume.level),
-  },
-]
-
-/** The volume state key for the settings Sound row (re-exported for tests). */
-export { microphoneStateKey, volumeStateKey }
 
 const ROWS_BY_ID = new Map(BAR_LAYOUT_TABLE.map((row) => [row.id, row]))
 

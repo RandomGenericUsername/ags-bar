@@ -8,6 +8,9 @@ import { renderBarSection } from "./desktop"
 import { barItemIdFromClasses } from "./pointer"
 import { readBarBackdrop } from "../lib/bar-backdrop"
 import type { AudioPanelBinding } from "../audio/AudioPopup"
+import type { BarStateSource } from "./descriptor"
+import { CONSUMER_MANIFEST } from "./consumer"
+import { manifestOnlyTriggerSlots } from "./manifest-panels"
 
 /**
  * The bar.
@@ -24,7 +27,11 @@ import type { AudioPanelBinding } from "../audio/AudioPopup"
  * and the pointer bridge for the gestures the kit's activation API does not
  * carry (right-click / wheel).
  */
-export default function Bar(gdkmonitor: Gdk.Monitor, audio: AudioPanelBinding) {
+export default function Bar(
+  gdkmonitor: Gdk.Monitor,
+  audio: AudioPanelBinding,
+  state: BarStateSource,
+) {
   const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
   const backdrop = readBarBackdrop(gdkmonitor.get_connector())
 
@@ -43,10 +50,23 @@ export default function Bar(gdkmonitor: Gdk.Monitor, audio: AudioPanelBinding) {
     backdrop,
     monitor: gdkmonitor,
     pointerX: () => pointerX,
+    state: () => state.read(),
   })
 
+  // Manifest-only trigger slots are appended to the end cluster. They have no
+  // placement row, so a new standard panel's trigger slot appears here without
+  // touching the table (REQ-156).
+  const manifestEntries = manifestOnlyTriggerSlots(CONSUMER_MANIFEST).map(
+    (slot) => ({ id: slot.id }),
+  )
   const section = (name: "start" | "center" | "end") =>
-    renderBarSection(layout.sections[name] ?? [], bindings)
+    renderBarSection(
+      [
+        ...(layout.sections[name] ?? []),
+        ...(name === "end" ? manifestEntries : []),
+      ],
+      bindings,
+    )
 
   /**
    * The gestures the kit's typed handler API does not model. The kit renders

@@ -244,8 +244,8 @@ test("the settings display slider declares the dark-glass surface of its contain
   // alpha(@surface,.94)); its leading glyph must name that surface, not the
   // group's `wallpaper` default. REQ-031 moved the glyph out of the deleted
   // bespoke slider into the kit-mounted row.
-  assert.match(text, /variantSource\("brightness", "default"\)/)
-  assert.match(text, /resolveVariant\(group, PANEL_ICON_SURFACE, variant\)/)
+  assert.match(text, /variantSource\(row\.group, row\.surface, row\.variant \?\? "default"\)/)
+  assert.match(text, /resolveVariant\(group, surface, variant\)/)
   assert.doesNotMatch(text, /BAR_ICON_SURFACE/)
 })
 
