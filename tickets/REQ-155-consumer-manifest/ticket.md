@@ -2,7 +2,7 @@
 id: REQ-155
 title: "Author icon-consumer.yaml, derive the registry, bind the bar and emit the descriptor"
 kind: requirement
-status: in-progress
+status: done
 lane: 2 — bounded implementation
 links:
   openspec: none
@@ -44,6 +44,8 @@ authors it, makes the app read it, derives the registry and emits
 - [x] `icons.json` is the v1.5.0 projection (28,173 bytes, sha256
       `fb91d589…d76a`); `AGS_PLATFORM_VERSION := v1.9.0`.
 - [x] `make gates` green; annotated `v0.8.0`.
+
+Tag: `v0.8.0` (annotated, after this commit).
 
 ## Evidence / verify
 

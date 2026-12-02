@@ -1,3 +1,45 @@
+## 0.8.0 — 2026-12-02
+
+Make the bar's structure and icon bindings ONE authored `icon-consumer.yaml`
+(REQ-155; doc 118 §4; `ags-platform v1.9.0`, `dotfiles-assets v1.5.0`).
+
+- **Authored manifest.** The root `icon-consumer.yaml` (`version: 1`, `id:
+  bar`) declares 17 bar-strip slots and 10 panels (settings, the two settings
+  pages, the Wi-Fi/Bluetooth popups, battery, sound, tray, sound settings,
+  speed-test settings) with `trigger {slot, open}`, `parent`, `visibleWhen`
+  and catalog elements (`row`/`slider`/`switch`/`button`/`hero`/`segmented`/
+  `empty`/`footer-row`/`disclosure`/`icon`) plus `component` for bespoke UI
+  (transport deck, device lists, power-mode rail).
+- **Build bridge.** `make consumer` converts the YAML to `icon-consumer.json`
+  with the host `python3` + PyYAML (no YAML parser in the app) and derives
+  `consumer-registry.json` from the pure code maps in
+  `bar/consumer-registry.ts`. The app imports the JSON and validates it with
+  `readConsumerManifest`/`lintConsumerManifest`; the tests run
+  `lintConsumerNames`. `make consumer-check` (alias `make icons-check`) fails
+  on any drift.
+- **Bindings from the manifest.** `widgetIconByStateKey`/`widgetIconByVariant`
+  and the table's `iconGroup`/`surface`/`stateKey` fields are gone: widgets
+  resolve `manifestSlotIcon(id, stateFn)` / `manifestSlotSize(id)`. The bar
+  strip keeps its state functions (the manifest names them in the registry).
+- **Descriptor from the manifest.** `bar/manifest-descriptor.ts` emits
+  `bar-layout.json` v1 (`bar`, `panel`, `panels`, `state`) from the manifest +
+  live values; the tests pin the regen-equals gate (every emitted slot/group/
+  surface/variant is the manifest's). `PANEL_TABLE` and the table-driven
+  descriptor emission are deleted; `PANEL_LAYOUT_TABLE` stays only as the live
+  settings render list until phase 2.
+- **v1.5.0 families.** `network`/`settings-panel`/`media-controls`/
+  `media-transport`/`media-transport-panel` are retired. The bar network
+  position is three declared slots (`wifi`, `wifi-status`, `ethernet`) chosen
+  by the reading; Wi-Fi signal uses the one 75/50/25 ladder; Wi-Fi radio and
+  Bluetooth signal are their own families; transport is the `media` family
+  (the panel play button uses `play-filled`/`pause-filled`); the settings tile
+  uses `wifi-radio`/`bluetooth` badge rows; `info`, `password` and `hyprmod`
+  replace the `settings-panel` odds and ends.
+- **Pins.** `AGS_PLATFORM_VERSION := v1.9.0`; bundled `icons.json` replaced
+  with the v1.5.0 projection (28,173 bytes, sha256
+  `fb91d5890e72ac1ed852445dba2526149ac7feb55827735128c66cc21506d76a`).
+  `icon-consumers.yaml` and `bar/bar-manifest.generated.ts` are deleted.
+
 ## 0.7.0 — 2026-12-01
 
 Adopt the shared runtime icon source and make the bar's icon inventory
