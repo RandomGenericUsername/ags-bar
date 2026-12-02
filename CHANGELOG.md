@@ -1,3 +1,35 @@
+## 0.9.0 — 2026-12-02
+
+Render the bar's panels from the consumer manifest (REQ-156; doc 118 §4.5).
+
+- **Generic manifest panel host.** `bar/manifest-panel-host.tsx` renders a
+  panel that exists only in `icon-consumer.yaml` through the platform kit's
+  `renderDesktopPanel`, inside the same `PopupHost`/`PopupCatcher` chrome the
+  other overlays use. A manifest-only panel's open flag is derived from its id
+  (`<panelId>Open`) and owned by the host (`bar/manifest-panel-state.ts`);
+  existing panels keep their registered flags.
+- **No-code new panel.** A new panel built only from standard elements + a
+  static (`variant`) slot needs no code: `bar/manifest-panels.ts` finds the
+  trigger slot, `bar/bindings.ts` + `bar/desktop.tsx` draw its bar item, the
+  overlay coordinator registers it, and the descriptor emits the panel and its
+  state. `bar/Bar.tsx` appends manifest-only trigger slots to the end cluster.
+- **Manifest lint.** `make consumer` validates open flags (`<panelId>Open` for
+  manifest-only panels) and the generated registry includes the host-managed
+  flags. A dynamic (`state`) slot with an unregistered function still fails
+  `lintConsumerNames`; a typo'd open flag fails the build.
+- **Settings/battery read the manifest.** The settings main view derives its
+  row model from `panel-settings` (`bar/settings-rows.ts`), and the battery
+  body reads its hero/section/variant/footer labels from
+  `panel-battery-popup`. `PANEL_LAYOUT_TABLE` is retired; the bespoke islands
+  stay `component` elements rendered by their app components.
+- **Descriptor.** `bar/manifest-descriptor.ts` includes manifest-only bar
+  slots in `bar`/sections and accepts the host open flags as extra descriptor
+  state, so the bench sees the same panel and trigger the bar draws.
+- **Tests.** `tests/ts/manifest-panel-host.test.ts` proves the new
+  static-slot panel renders/opens/is emitted, the bespoke component routing,
+  the settings-row derivation, and the unregistered-state/open-flag lint.
+- **Pin.** The composition installs `bar: v0.9.0`.
+
 ## 0.8.0 — 2026-12-02
 
 Make the bar's structure and icon bindings ONE authored `icon-consumer.yaml`
