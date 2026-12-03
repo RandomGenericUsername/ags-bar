@@ -166,8 +166,8 @@ assert.doesNotMatch(bluetooth, /spacing=\{4\}/);
 const makefile = read("Makefile");
 assert.match(
   makefile,
-  /^AGS_PLATFORM_VERSION := v1\.9\.0$/m,
-  "the platform pin must be the consumer-manifest release (v1.9.0), whose bundled icons.json is the dotfiles-assets v1.5.0 family projection",
+  /^AGS_PLATFORM_VERSION := v1\.9\.1$/m,
+  "the platform pin must be the consumer-manifest release (v1.9.1), whose bundled icons.json is the dotfiles-assets v1.5.0 family projection",
 );
 assert.match(
   makefile,

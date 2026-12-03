@@ -1,9 +1,10 @@
 .PHONY: help platform-dev contracts-dev deps test-deps types test conformance drift ci bundle typecheck gates consumer consumer-check icons icons-check clean
 
-# The program tuple this app builds/tests against (AD-31/AD-34). v1.9.0 adds
+# The program tuple this app builds/tests against (AD-31/AD-34). v1.9.1 adds
 # the typed per-app CONSUMER MANIFEST (doc 118 §4): `ports/consumer-manifest`
 # (`readConsumerManifest`, `lintConsumerManifest`, `readConsumerRegistry`,
-# `lintConsumerNames`) and the dotfiles-assets v1.5.0 corpus projection
+# `lintConsumerNames`) plus the RUNTIME manifest loader
+# (`adapters/consumer-runtime`), and the dotfiles-assets v1.5.0 corpus projection
 # (`wifi`/`ethernet`/`wifi-status`/`media`/`settings`/`bluetooth-signal` …).
 # The bar authors ONE `icon-consumer.yaml` (REQ-155), builds
 # `icon-consumer.json` + `consumer-registry.json` from it, renders slot bindings
@@ -14,7 +15,7 @@
 # `surface.panel` (doc 113 W-10). Both are LOCAL-ONLY in this run: local gates
 # symlink them from .dev/ (gitignored), CI checks out the tags explicitly once
 # published.
-AGS_PLATFORM_VERSION := v1.9.0
+AGS_PLATFORM_VERSION := v1.9.1
 CONTRACTS_VERSION := v0.12.0
 AGS_PLATFORM_REPO := https://github.com/RandomGenericUsername/ags-platform.git
 AGS_PLATFORM_DEV ?=
@@ -38,7 +39,7 @@ help:
 	@echo "make consumer-check  fail when the generated consumer artifacts are stale"
 	@echo ""
 	@echo "Local-only tuple: put checkouts/symlinks at"
-	@echo "  .dev/ags-platform/v1.9.0  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
+	@echo "  .dev/ags-platform/v1.9.1  (or AGS_PLATFORM_DEV=/path/to/ags-platform)"
 	@echo "  .dev/contracts/v0.12.0    (or CONTRACTS_ROOT=/path/to/contracts)"
 
 # The platform shortcut. It MUST point outside node_modules: Node refuses to

@@ -1,3 +1,22 @@
+## 0.9.1 — 2026-12-03
+
+Load the bar's consumer manifest from the runtime projection (REQ-157;
+`ags-platform v1.9.1`).
+
+- **Runtime manifest.** `bar/consumer.ts` asks
+  `ags-platform/adapters/consumer-runtime` for
+  `<XDG_DATA_HOME>/dotfiles/icon-consumers/bar.json` and falls back to the
+  bundled `icon-consumer.json`. A missing projection is silent; an invalid one
+  falls back with one warning.
+- **Registry guard.** The loaded manifest's state/value/condition/action names
+  are checked against `consumer-registry.json` (`lintConsumerNames`). A runtime
+  manifest naming code the bar does not register falls back to the bundled
+  manifest with a warning, so a bad projection cannot half-render the bar.
+- **Tests.** `tests/ts/consumer-runtime.test.ts` covers runtime-preferred,
+  missing → bundled, invalid → bundled with a warning, unregistered names →
+  bundled with a warning, and slot resolution from the selected manifest.
+- **Pin.** `ags-platform` `v1.9.1`; `contracts` stays `v0.12.0`.
+
 ## 0.9.0 — 2026-12-02
 
 Render the bar's panels from the consumer manifest (REQ-156; doc 118 §4.5).
