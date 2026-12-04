@@ -9,8 +9,8 @@
  *
  * PURE: no GTK, no AGS, no I/O. Every function maps a `LayoutState` snapshot,
  * which is the same shape the descriptor emitter resolves against. Actions are
- * the one EMPTY bucket in this phase: the bar's panels still render from their
- * own components (phase 2 moves them onto the manifest and wires handlers).
+ * invoked with an executor supplied by the live host, so this module stays
+ * importable by the build generator and the stock-runner suite.
  */
 
 import type { LayoutState } from "./layout-table.ts"
@@ -43,12 +43,59 @@ export type ValueFn = (state: LayoutState) => string | number | boolean
 export type ConditionFn = (state: LayoutState) => boolean
 
 /**
- * A registered action. EMPTY in phase 1: the live panels are still app
- * components, so their handlers are not yet addressed from the manifest. Phase
- * 2 (panel rendering from the manifest) fills this map; the artifact keeps the
- * bucket so the schema is stable.
+ * The activation context a manifest action receives. It is DATA ONLY: the
+ * element's id and literal label come from the manifest; the executor is
+ * supplied by the live host, never by the manifest. A manifest therefore cannot
+ * name a command, a path or an arbitrary argv.
  */
-export type ActionFn = () => void
+export interface ActionContext {
+  readonly panelId: string
+  readonly elementId: string
+  /** The element's literal label, when it has one. */
+  readonly text?: string
+  /** Run an argv with no shell; the live host supplies this. */
+  readonly exec: (argv: readonly string[]) => void
+}
+
+/** A registered action: activation context → side effect through `exec`. */
+export type ActionFn = (context: ActionContext) => void
+
+/** The fixed kitty binary the `devLaunch` test action runs. */
+export const DEV_LAUNCH_KITTY = "/usr/bin/kitty"
+
+/**
+ * The fixed echo probe. The manifest text is `$1`, never interpolated into
+ * this script, so shell metacharacters in a label stay literal data.
+ */
+export const DEV_LAUNCH_SCRIPT = 'printf "%s\n" "$1"; sleep 5'
+
+/** The label `devLaunch` prints: the element's text, else its id. */
+export function devLaunchLabel(
+  context: Pick<ActionContext, "elementId" | "text">,
+): string {
+  const text = context.text
+  return text === undefined || text.length === 0 ? context.elementId : text
+}
+
+/**
+ * The exact kitty argv for the dev/test action.
+ *
+ * `--hold` keeps the window visible, `-e` ends kitty's option parsing, and the
+ * label is ONE argv element passed to `sh` as `$1`. There is no shell string
+ * command and no interpolation: a label of `$(rm -rf /)` is printed literally.
+ */
+export function devLaunchArgv(label: string): readonly string[] {
+  return [
+    DEV_LAUNCH_KITTY,
+    "--hold",
+    "-e",
+    "sh",
+    "-c",
+    DEV_LAUNCH_SCRIPT,
+    "sh",
+    label,
+  ]
+}
 
 function percent(level: number): number {
   return Math.round(Math.max(0, Math.min(1, level)) * 100)
@@ -149,8 +196,19 @@ export const CONDITION_FNS: Readonly<Record<string, ConditionFn>> = Object.freez
   bluetoothPageVisible: (s) => s.settingsView === "bluetooth" && s.panels.settingsOpen,
 })
 
-/** The action handlers (phase 2; see the type note above). */
-export const ACTION_FNS: Readonly<Record<string, ActionFn>> = Object.freeze({})
+/**
+ * The action handlers the manifest's `action` fields name.
+ *
+ * `devLaunch` is a DEV/TEST probe: it opens a terminal and echoes the
+ * activated element's text (or id). It is fixed behaviour with a fixed kitty
+ * path, not a user command runner. Real panel actions stay in their bespoke
+ * components until they move onto the manifest.
+ */
+export const ACTION_FNS: Readonly<Record<string, ActionFn>> = Object.freeze({
+  devLaunch: (context) => {
+    context.exec(devLaunchArgv(devLaunchLabel(context)))
+  },
+})
 
 /** Resolve a registered state function by manifest name. Throws on a typo. */
 export function stateFn(name: string): StateFn {
@@ -178,4 +236,15 @@ export function actionFn(name: string): ActionFn {
   const fn = ACTION_FNS[name]
   if (fn === undefined) throw new Error(`no registered action "${name}"`)
   return fn
+}
+
+/**
+ * Resolve an action for a LIVE activation, or undefined.
+ *
+ * The build/test path (`actionFn`) still throws on a typo; the runtime host
+ * must not crash the bar because a projection named an action this build does
+ * not register — it warns and treats the activation as a no-op.
+ */
+export function findAction(name: string): ActionFn | undefined {
+  return ACTION_FNS[name]
 }

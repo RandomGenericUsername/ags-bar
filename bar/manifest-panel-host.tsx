@@ -11,6 +11,10 @@
  * `component` elements. This host is only for manifest-only panels (a panel
  * whose open flag the app does not already register).
  *
+ * An element's `action` name resolves through the consumer registry on
+ * activation (`bar/manifest-actions.ts`). The manifest only names the action;
+ * the registry owns the handler and the host supplies the live executor.
+ *
  * The body is rebuilt from a live `LayoutState` snapshot; panels are mounted
  * only while open, so the snapshot is fresh on every open and on every reading
  * change that the enclosing `With` observes.
@@ -30,9 +34,9 @@ import {
 } from "ags-platform/ports/icon-source"
 import type { ConsumerManifest, ConsumerPanel } from "ags-platform/ports/consumer-manifest"
 import { resolveIcon } from "../lib/icons"
+import { runActionArgv } from "../lib/actionExec"
 import { CONSUMER_MANIFEST } from "./consumer"
-import { actionFn } from "./consumer-registry"
-import { flattenElements } from "./consumer-model"
+import { createPanelActionRunner } from "./manifest-actions"
 import {
   DEFAULT_PANEL_CHROME,
   descriptorState,
@@ -63,29 +67,20 @@ function panelIcons(group: string, surface: string, stateKey: string) {
   )
 }
 
-/** The `action` name a manifest element declares, keyed by element id. */
-function elementActions(panel: ConsumerPanel): ReadonlyMap<string, string> {
-  const actions = new Map<string, string>()
-  for (const element of flattenElements(panel.elements)) {
-    const action = (element as { readonly action?: string }).action
-    if (action !== undefined) actions.set(element.id, action)
-  }
-  return actions
-}
+/**
+ * One process-wide warning per missing action name. A manifest-only panel's
+ * action resolves through the consumer registry; a name the build does not
+ * register is a no-op at runtime, not a thrown error that kills the bar.
+ */
+const WARNED_ACTIONS = new Set<string>()
 
-function handlersFor(
-  panel: ConsumerPanel,
-  manifest: ConsumerManifest,
-): DesktopPanelHandlers {
-  void manifest
-  const actions = elementActions(panel)
-  return {
-    activate: (id) => {
-      const name = actions.get(id)
-      if (name === undefined) return
-      actionFn(name)()
-    },
-  }
+function handlersFor(panel: ConsumerPanel): DesktopPanelHandlers {
+  const activate = createPanelActionRunner(panel, {
+    exec: runActionArgv,
+    warn: (message) => console.warn(`ags-bar: ${message}`),
+    warned: WARNED_ACTIONS,
+  })
+  return { activate }
 }
 
 /** Render one manifest-only panel's body through the kit renderer. */
@@ -103,7 +98,7 @@ export function ManifestPanelBody(props: {
         const definition = panelDefinition(props.panel, manifest, state)
         const view = renderDesktopPanel(definition, {
           icons: panelIcons,
-          handlers: handlersFor(props.panel, manifest),
+          handlers: handlersFor(props.panel),
           state: descriptorState(state, hostOpen),
         })
         return <DesktopNodeView node={view.node} />

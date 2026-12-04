@@ -129,6 +129,16 @@ model (signal ladders, network/device rows with connect/pair actions, the
 password prompt, the speed-test grid, the battery mode rail and the sound
 panel's transport/mixer widgets); those stay app-owned `component` elements.
 
+Manifest actions are the same seam (REQ-158): an element's `action` names a
+handler in `consumer-registry.json` (`actions`), and the generic host invokes it
+on activation with the element's id and literal `text`. The manifest never
+carries a command, path or argv; the registry owns the handler and the host
+supplies the executor. `devLaunch` is the dev/test probe: it opens kitty at
+`/usr/bin/kitty` and echoes the element's text (fallback: its id) through a
+fixed `printf "%s\n" "$1"; sleep 5` script, with the label as one
+non-interpolated argument. A missing handler is a build/test failure and a
+runtime no-op with one warning.
+
 ### Install-time concerns (not repo state)
 
 AD-37: installed tags are immutable; writable state lives under XDG.

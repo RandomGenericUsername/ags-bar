@@ -10,6 +10,10 @@
 # registered by name in `bar/consumer-registry.ts`. A name typo is a test
 # failure, not a blank glyph.
 #
+# `devLaunch` is the registered DEV/TEST action: it opens kitty and echoes an
+# element's text (fallback: its id). It is fixed behaviour with a fixed kitty
+# path, not a command runner.
+#
 # Element kinds are the standard catalog (row, icon, slider, switch,
 # icon-toggle, button, disclosure, section-header, hero, segmented, empty,
 # footer-row) plus `component` for bespoke app UI (transport, device lists,

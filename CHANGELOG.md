@@ -1,3 +1,28 @@
+## 0.9.2 — 2026-12-03
+
+Make manifest-declared actions invokable and add the `devLaunch` test action
+(REQ-158).
+
+- **Action dispatch.** A manifest-only panel element with `action: <name>` now
+  invokes the handler registered in `bar/consumer-registry.ts` on activation,
+  with the element's id and literal `text`. The manifest names the action; it
+  cannot supply a command, path or argv. Bespoke components keep their existing
+  id-based buttons.
+- **Runtime safety.** A missing handler is a no-op with one warning instead of
+  a thrown error; the build/test path still fails because the manifest is
+  linted against `consumer-registry.json` (`actions`).
+- **`devLaunch`.** A documented dev/test action: it opens kitty at
+  `/usr/bin/kitty` with the fixed
+  `--hold -e sh -c 'printf "%s\n" "$1"; sleep 5' sh <text>` argv. The element's
+  `text` (fallback: its id) is ONE argument, never interpolated into the shell
+  script. A missing kitty warns once and does nothing.
+- **Registry.** `consumer-registry.json` now carries `"actions":
+  ["devLaunch"]`.
+- **Tests.** `tests/ts/manifest-actions.test.ts` covers a manifest-only button
+  invoking the handler, the missing-handler no-op/warning and lint failure, the
+  registry entry, the exact non-interpolated argv, and the id fallback.
+- **Pin.** `ags-platform` `v1.9.1`; `contracts` stays `v0.12.0`.
+
 ## 0.9.1 — 2026-12-03
 
 Load the bar's consumer manifest from the runtime projection (REQ-157;
