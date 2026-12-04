@@ -1,5 +1,5 @@
 /**
- * The app's manifest binding (doc 118 §4; REQ-155; ags-platform v1.9.1).
+ * The app's manifest binding (doc 118 §4; REQ-155; ags-platform v1.9.2).
  *
  * The AUTHORED source is `icon-consumer.yaml`; the build generates
  * `icon-consumer.json` from it (`make consumer`) and the app imports that JSON

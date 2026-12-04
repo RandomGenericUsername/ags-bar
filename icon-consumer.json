@@ -71,21 +71,24 @@
       "group": "wifi",
       "surface": "wallpaper",
       "state": "networkWifiStateKey",
-      "size": 28
+      "size": 28,
+      "spot": "network"
     },
     {
       "id": "bar-network-wifi-status",
       "group": "wifi-status",
       "surface": "wallpaper",
       "state": "networkWifiStatusStateKey",
-      "size": 28
+      "size": 28,
+      "spot": "network"
     },
     {
       "id": "bar-network-ethernet",
       "group": "ethernet",
       "surface": "wallpaper",
       "state": "networkEthernetStateKey",
-      "size": 28
+      "size": 28,
+      "spot": "network"
     },
     {
       "id": "bar-btop",

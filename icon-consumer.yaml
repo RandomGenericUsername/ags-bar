@@ -37,10 +37,12 @@ slots:
   - { id: bar-bluetooth, group: bluetooth, surface: wallpaper, state: bluetoothStateKey, size: 28 }
 
   # One network POSITION, three families: the bar draws exactly one of these
-  # and the app picks the active one from the reading (`networkSlotId`).
-  - { id: bar-network, group: wifi, surface: wallpaper, state: networkWifiStateKey, size: 28 }
-  - { id: bar-network-wifi-status, group: wifi-status, surface: wallpaper, state: networkWifiStatusStateKey, size: 28 }
-  - { id: bar-network-ethernet, group: ethernet, surface: wallpaper, state: networkEthernetStateKey, size: 28 }
+  # and the app picks the active one from the reading (`networkSlotId`). They
+  # share the manifest spot `network` (ags-platform v1.9.2): modes of one
+  # visual place, not three unrelated places.
+  - { id: bar-network, group: wifi, surface: wallpaper, state: networkWifiStateKey, size: 28, spot: network }
+  - { id: bar-network-wifi-status, group: wifi-status, surface: wallpaper, state: networkWifiStatusStateKey, size: 28, spot: network }
+  - { id: bar-network-ethernet, group: ethernet, surface: wallpaper, state: networkEthernetStateKey, size: 28, spot: network }
 
   - { id: bar-btop, group: btop, surface: wallpaper, variant: btop, size: 28 }
   - { id: bar-thunderbird, group: thunderbird, surface: wallpaper, variant: thunderbird, size: 28 }

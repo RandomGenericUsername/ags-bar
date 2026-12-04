@@ -1,3 +1,21 @@
+## 0.9.3 — 2026-12-04
+
+Group the bar's three runtime Network slots under one manifest spot (REQ-159;
+`ags-platform v1.9.2`).
+
+- **Spot.** `icon-consumer.yaml` marks `bar-network`,
+  `bar-network-wifi-status` and `bar-network-ethernet` with `spot: network`.
+  The bar picks one at runtime (`networkSlotId`); the manifest now says they
+  are modes of one visual place instead of three unrelated places.
+- No other slot changes, and no other slot carries a `spot`.
+- **Generated artifacts.** `make consumer` regenerated `icon-consumer.json`;
+  `consumer-registry.json` is unchanged (`make consumer-check` is current:
+  17 slots, 10 panels, 20 states).
+- **Tests.** `tests/ts/consumer-manifest.test.ts` pins the three-slot spot,
+  the platform reader accepting it, the non-network slots staying spot-less,
+  and the code registry staying spot-free.
+- **Pin.** `ags-platform` `v1.9.2`; `contracts` stays `v0.12.0`.
+
 ## 0.9.2 — 2026-12-03
 
 Make manifest-declared actions invokable and add the `devLaunch` test action

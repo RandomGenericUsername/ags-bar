@@ -7,6 +7,7 @@ import { dirname, join } from "node:path"
 import {
   lintConsumerManifest,
   lintConsumerNames,
+  readConsumerManifest,
   type ConsumerManifest,
 } from "ags-platform/ports/consumer-manifest"
 import { readIconGroup } from "ags-platform/ports/icon-manifest"
@@ -77,6 +78,42 @@ test("every slot and panel element binds a real corpus group/surface/style/varia
 test("every code name the manifest uses is registered", () => {
   const issues = lintConsumerNames(CONSUMER_MANIFEST, CONSUMER_REGISTRY)
   assert.deepEqual(issues, [])
+})
+
+test("the three runtime Network slots share one visual spot", () => {
+  const expected = ["bar-network", "bar-network-wifi-status", "bar-network-ethernet"]
+  const network = CONSUMER_MANIFEST.slots.filter((slot) => slot.spot === "network")
+  assert.deepEqual(network.map((slot) => slot.id), expected)
+
+  // Every other slot remains its own place: no spot field at all.
+  for (const slot of CONSUMER_MANIFEST.slots) {
+    if (expected.includes(slot.id)) {
+      assert.equal(slot.spot, "network", `${slot.id} spot`)
+    } else {
+      assert.equal("spot" in slot, false, `${slot.id} must not carry a spot`)
+    }
+  }
+})
+
+test("the platform reader accepts the built manifest's spot grouping", () => {
+  const raw = JSON.parse(
+    readFileSync(join(AGS, "icon-consumer.json"), "utf8"),
+  ) as unknown
+  const parsed = readConsumerManifest(raw)
+  assert.deepEqual(
+    parsed.slots.filter((slot) => slot.spot === "network").map((slot) => slot.id),
+    ["bar-network", "bar-network-wifi-status", "bar-network-ethernet"],
+  )
+  assert.equal(Object.isFrozen(parsed.slots), true)
+})
+
+test("spot is a slot grouping only; the code registry is unchanged", () => {
+  const registry = readFileSync(join(AGS, "consumer-registry.json"), "utf8")
+  assert.doesNotMatch(registry, /"spot"/)
+  assert.deepEqual(
+    Object.keys(CONSUMER_REGISTRY).sort(),
+    ["actions", "conditions", "states", "values"],
+  )
 })
 
 test("the registry declares the four buckets and every trigger open flag", () => {
